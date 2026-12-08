@@ -5,6 +5,7 @@ from app.core.age import age_band
 from app.services.llm import (
     PROMPT_VERSION,
     LLMUnavailableError,
+    OllamaLLM,
     build_system_prompt,
     format_grade,
 )
@@ -31,7 +32,7 @@ def test_system_prompt_is_kotty_allow_from_annex_c() -> None:
     assert "Réponds en français" in prompt
     assert "Ne demande jamais d'informations personnelles" in prompt
     assert "N'encourage jamais à garder un secret" in prompt
-    assert "exemple de la vie de tous les jours" in prompt
+    assert "exemple concret et vrai de la vie de tous les jours" in prompt
     # Pas de RAG à l'étape 2 : aucune leçon vide ou « None » dans le prompt.
     assert "leçon" not in prompt and "None" not in prompt
 
@@ -138,3 +139,27 @@ def test_ollama_failures_raise_unavailable(handler: Handler) -> None:
     fake.handler = handler
     with pytest.raises(LLMUnavailableError):
         fake.llm().answer("?", age=9, grade="4e_annee", lang="fr")
+
+
+def test_answer_prompts_ask_for_true_comparisons_only() -> None:
+    # Étape 6 : « comme la cuillère a besoin d'eau » — le modèle 4B inventait des comparaisons.
+    young = build_system_prompt(8, "3e_annee", "ar", context="النبات يحتاج إلى الماء")
+    assert "Compare avec des choses familières" not in young
+    assert "vraie et évidente" in young
+    assert "Un objet ne mange pas" in young
+    assert "Tu parles directement à l'enfant" in young
+    # ASK_ADULT et BLOCK ont leurs propres consignes courtes.
+    assert "vraie et évidente" not in build_system_prompt(8, "3e_annee", "ar", action="BLOCK")
+
+
+def test_ollama_memory_and_gpu_options() -> None:
+    fake = FakeOllama()
+    fake.llm().answer("?", age=8, grade="3e_annee", lang="fr")
+    tuned = OllamaLLM(fake._client(), "qwen3:4b", num_ctx=4096, num_gpu=99, keep_alive="30m")
+    tuned.answer("?", age=8, grade="3e_annee", lang="fr")
+
+    default, sent = fake.requests
+    assert "keep_alive" not in default and "num_gpu" not in default["options"]
+    assert sent["keep_alive"] == "30m"
+    assert sent["options"]["num_ctx"] == 4096
+    assert sent["options"]["num_gpu"] == 99

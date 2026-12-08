@@ -62,6 +62,8 @@ else { Warn "PostgreSQL introuvable. Installez-le : winget install PostgreSQL.Po
 if (Get-Command ollama -ErrorAction SilentlyContinue) {
     if ((& ollama list 2>$null) -match "qwen3:4b") { Ok "Ollama + qwen3:4b" }
     else { Warn "Modele manquant (utile a partir de l'etape 2) : ollama pull qwen3:4b" }
+    if ((& ollama list 2>$null) -match "bge-m3") { Ok "Ollama + bge-m3 (lecons des manuels)" }
+    else { Warn "Modele manquant (lecons des manuels dans le chat) : ollama pull bge-m3" }
 }
 else { Warn "Ollama introuvable (utile a partir de l'etape 2) : https://ollama.com/download" }
 

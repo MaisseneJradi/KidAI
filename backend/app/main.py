@@ -1,12 +1,32 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import auth, chat, children, parent
-from app.core import metrics
+from app.core import logs, metrics
 from app.core.config import settings
 from app.db import session
+from app.services import drift
 
-app = FastAPI(title="KidAI API", version="0.5.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    listener = logs.start_loki(settings.loki_url, settings.log_level) if settings.loki_url else None
+    monitor = None
+    if settings.drift_interval_s > 0:
+        monitor = drift.Monitor(
+            session.SessionLocal, settings.drift_interval_s, settings.drift_min_messages
+        )
+    yield
+    if monitor is not None:
+        monitor.stop()
+    if listener is not None:
+        logs.stop_loki(listener)
+
+
+app = FastAPI(title="KidAI API", version="0.11.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

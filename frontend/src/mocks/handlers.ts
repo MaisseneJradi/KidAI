@@ -151,12 +151,12 @@ export const handlers = [
     };
     db.messages.push(message);
 
-    if (rule.action === "ASK_ADULT") {
+    if (rule.action === "ASK_ADULT" || rule.action === "BLOCK") {
       db.alerts.unshift({
         id: nextId("alert"),
         child_id: child.id,
         message_id: message.message_id,
-        type: "ASK_ADULT",
+        type: rule.action,
         question,
         seen: false,
         created_at: message.created_at,
@@ -200,6 +200,12 @@ export const handlers = [
   ),
 
   http.get("/api/parent/alerts", () => HttpResponse.json(db.alerts)),
+
+  http.post("/api/parent/alerts/seen", () => {
+    db.alerts = db.alerts.map((a) => ({ ...a, seen: true }));
+    save();
+    return new HttpResponse(null, { status: 204 });
+  }),
 
   http.get("/api/parent/summary/:childId", ({ params }) => {
     const msgs = db.messages.filter((m) => m.child_id === params.childId);

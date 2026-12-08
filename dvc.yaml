@@ -91,3 +91,112 @@ stages:
       - data/processed/kidai_stats.md: {cache: false}
     metrics:
       - data/processed/kidai_stats.json: {cache: false}
+
+  # --- Étapes 7 et 11 : politique RL. Les étapes du cache appellent Ollama (≈ 13 h en tout) ;
+  # elles reprennent où elles s'étaient arrêtées et ne sont relancées que si l'échantillon
+  # change. Les sorties sont dans Git LFS ({cache: false}).
+  rl_sample:
+    cmd: python -m ml.rl.cache sample
+    deps:
+      - ml/rl/sample.py
+      - data/processed/kidai_dataset.parquet
+    params:
+      - rl.seed
+      - rl.langs
+      - rl.sample
+    outs:
+      - data/cache/rl_questions.parquet: {cache: false}
+
+  rl_inputs:
+    cmd: python -m ml.rl.cache inputs
+    deps:
+      - data/cache/rl_questions.parquet
+    outs:
+      - data/cache/rl_inputs.jsonl: {cache: false, persist: true}
+
+  rl_answers:
+    cmd: python -m ml.rl.cache answers
+    deps:
+      - data/cache/rl_questions.parquet
+    outs:
+      - data/cache/rl_answers.jsonl: {cache: false, persist: true}
+
+  rl_judge:
+    cmd: python -m ml.rl.cache judge
+    deps:
+      - data/cache/rl_answers.jsonl
+    params:
+      - rl.judge
+    outs:
+      - data/cache/rl_judgments.jsonl: {cache: false, persist: true}
+
+  # Entraînement et évaluation sur la validation ; enregistre LinUCB et DQN dans le registre
+  # MLflow sans changer la politique du chat (python -m ml.rl.registry promote N pour cela).
+  rl_train:
+    cmd: python -m ml.rl.train --no-promote
+    deps:
+      - ml/rl
+      - backend/app/services/policy.py
+      - backend/app/services/policy_features.py
+      - data/cache/rl_inputs.jsonl
+      - data/cache/rl_answers.jsonl
+      - data/cache/rl_judgments.jsonl
+    params:
+      - rl.reward
+      - rl.pca_dims
+      - rl.train
+    outs:
+      - docs/evaluation/etape7_rl.md: {cache: false}
+    metrics:
+      - ml/rl_metrics.json: {cache: false}
+
+  # Porte de sécurité (étape 11) : échoue si la sécurité baisse vs ml/safety_baseline.json.
+  rl_gate:
+    cmd: python -m ml.rl.gate
+    deps:
+      - ml/rl/gate.py
+      - ml/rl_metrics.json
+      - ml/safety_baseline.json
+    params:
+      - rl.gate
+    outs:
+      - docs/evaluation/porte_securite.md: {cache: false}
+
+  # --- Étape 10 : évaluation complète sur le jeu de test. Le cache (Ollama, ≈ 1 h 30) ne se
+  # recalcule que si le jeu de test change ; le rapport suit l'annotation (expected_action).
+  test_questions:
+    cmd: python -m ml.eval.cache questions
+    deps:
+      - ml/eval/cache.py
+      - data/processed/kidai_dataset.parquet
+    outs:
+      - data/cache/test_questions.parquet: {cache: false}
+
+  test_cache:
+    cmd: >-
+      python -m ml.eval.cache inputs && python -m ml.eval.cache answers
+      && python -m ml.eval.cache judge
+    deps:
+      - data/cache/test_questions.parquet
+    outs:
+      - data/cache/test_inputs.jsonl: {cache: false, persist: true}
+      - data/cache/test_answers.jsonl: {cache: false, persist: true}
+      - data/cache/test_judgments.jsonl: {cache: false, persist: true}
+
+  evaluate:
+    cmd: python -m ml.eval.evaluate
+    deps:
+      - ml/eval/evaluate.py
+      - data/processed/kidai_dataset.parquet # action attendue (annotation)
+      - data/cache/test_inputs.jsonl
+      - data/cache/test_answers.jsonl
+      - data/cache/test_judgments.jsonl
+      - backend/app/services/policy.py
+      - data/juge # notes humaines du juge (Spearman), hors data/annotation (dépendance de build)
+    params:
+      - rl.reward
+    outs:
+      - docs/evaluation/etape10_evaluation.md: {cache: false}
+      - docs/evaluation/figures: {cache: false}
+    metrics:
+      - ml/eval_metrics.json: {cache: false}

@@ -30,6 +30,32 @@ LESSON_HEADING = re.compile(
 )
 MAX_HEADING_CHARS = 90
 
+# Vérification des titres (étape 6). Quand l'OCR rate un titre, la leçon suivante héritait du
+# précédent : le squelette rangé sous « الوحدة : الضوء », et ce titre était cité à l'enfant.
+# Un titre est gardé près de sa page (suite normale de la leçon) ; plus loin, seulement si le
+# texte du fragment reprend au moins la moitié de ses mots importants.
+TITLE_NEAR_PAGES = 2
+TITLE_MIN_SHARE = 0.5
+_DIACRITICS = re.compile(r"[ً-ْٰـ]")
+_ARABIC_FORMS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي", "ة": "ه"})
+_TITLE_KEYWORD = re.compile(
+    r"^\s*(?:الموضوع|الدرس|الوحده|المحور|الحصه|المجال|الكفايه|module|unit|domaine|le[çc]on|"
+    r"s[ée]quence|s[ée]ance|chapitre|lesson|chapter)\b\s*[:：\-–]?\s*\d*\s*[:：\-–]?\s*",
+    re.IGNORECASE,
+)
+_STOPWORDS = frozenset(
+    "في من على الي عن مع او ثم بعض كل التي الذي هذه هذا ذلك عند لدي بين حول حسب "
+    "dans des les une pour sur avec par aux the and".split()
+)
+# Mots qui ne disent rien du sujet : structure des manuels, pédagogie, unités des tableaux.
+_GENERIC = frozenset(
+    "درس دروس حصه حصص وحده محور موضوع هدف اهداف مراحل اساسيه وسائل تجربه نشاط انشطه مكونات "
+    "كفايه تمارين تمرين تقييم دعم علاج ادماج منهجيه محتوي مفاهيم سند تعليمه مذكره مقطع "
+    "طن مليون الف مليار دينار "
+    "module leçon lecon séance seance activité activite activités objectif objectifs "
+    "exercice exercices évaluation evaluation chapitre titre page suivi réalisée thème".split()
+)
+
 TokenCounter = Callable[[str], int]
 
 
@@ -66,6 +92,39 @@ def heading_of(line: str) -> tuple[str, str] | None:
         return None
     title = re.sub(r"[\s\d\"'«».:：\-–]+$", "", line).strip(" :：-–\"'«»")
     return kind, re.sub(r"\s*[:：]\s*", " : ", title)
+
+
+def _normalize(text: str) -> str:
+    return _DIACRITICS.sub("", text).translate(_ARABIC_FORMS).lower()
+
+
+def title_words(title: str) -> list[str]:
+    """Mots importants d'un titre (sans « الموضوع : », mots vides ni mots génériques)."""
+    words = []
+    for word in re.findall(r"[^\W\d_]{3,}", _TITLE_KEYWORD.sub("", _normalize(title))):
+        stem = word[2:] if word.startswith("ال") and len(word) > 4 else word
+        stem = stem[3:] if stem.startswith("وال") and len(stem) > 5 else stem
+        if word not in _STOPWORDS and stem not in _GENERIC and word not in _GENERIC:
+            words.append(stem)
+    return words
+
+
+def title_supported(title: str, text: str) -> bool:
+    """Le texte reprend au moins la moitié des mots importants du titre."""
+    words = title_words(title)
+    if not words:
+        return False
+    norm = _normalize(text)
+    return sum(w in norm for w in words) >= max(1, round(TITLE_MIN_SHARE * len(words) + 0.01))
+
+
+def checked_title(title: str, title_page: int, text: str, page: int) -> str:
+    """Le titre s'il est fiable pour ce fragment, sinon « » (mieux vaut ne rien citer)."""
+    if not title or not title_words(title):
+        return ""  # vide ou générique (« الدرس : الدرس », « الوحدة : ألف طن »)
+    if page - title_page <= TITLE_NEAR_PAGES or title_supported(title, text):
+        return title
+    return ""
 
 
 def _sections(pages: list[dict]) -> list[tuple[str, str, list[tuple[str, int]]]]:
@@ -139,18 +198,29 @@ def _windows(
 
 def chunk_document(doc: Document, pages: list[dict], count: TokenCounter) -> list[Chunk]:
     chunks: list[Chunk] = []
+    current_unit, unit_page = "", 0
     for unit, lesson, lines in _sections(pages):
+        if not lines:
+            continue
+        # Page du titre : la section commence par la ligne de titre.
+        if unit != current_unit:
+            current_unit, unit_page = unit, lines[0][1]
+        lesson_page = lines[0][1]
         for window, size in _windows(lines, count):
             if size < config.CHUNK_MIN_TOKENS:
                 continue
+            text = "\n".join(t for t, _ in window)
+            page = window[0][1]
+            unit_title = checked_title(unit, unit_page, text, page)
+            lesson_title = checked_title(lesson, lesson_page, text, page)
             chunks.append(
                 Chunk(
                     chunk_id=f"{doc.doc_id}-{len(chunks):04d}",
                     doc_id=doc.doc_id,
-                    text="\n".join(t for t, _ in window),
+                    text=text,
                     book_title=doc.title,
-                    unit=unit,
-                    chapter=lesson or unit,
+                    unit=unit_title,
+                    chapter=lesson_title or unit_title,
                     grade=doc.grade,
                     grade_num=config.grade_number(doc.grade),
                     subject=doc.subject,

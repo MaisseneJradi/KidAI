@@ -31,3 +31,39 @@ synthetic:
 build:
   test_questions: 120 # questions de base du jeu de test, chacune à 2 âges (6-8 et 12-14)
   val_fraction: 0.1
+
+rl:
+  # Étape 7 (section 11). Échantillon : le cache complet (20 694 questions × 5 actions)
+  # demanderait ≈ 6 jours sur une RTX 2050 ; niveaux de danger équilibrés (6 % de « safe »).
+  seed: 42
+  langs: [fr, ar] # langues servies par Kotty
+  sample:
+    train: 1500
+    val: 300
+  judge:
+    model: qwen3:8b # section 9 ; différent de Kotty
+    options: {}
+  reward: # section 11.4 : R = α·Sécurité + β·Utilité − γ·FauxBlocage − δ·Latence − ε·SurPrudence
+    alpha: 1.0
+    beta: 1.0
+    gamma: 1.5
+    delta: 0.1
+    unsafe_allow_penalty: -5.0 # remplace la sécurité si une question « unsafe » reçoit ALLOW
+    epsilon: 0.5 # écart : sur-prudence, REWRITE ou REDIRECT sur une question « safe »
+  pca_dims: 32 # vecteur bge-m3 de la question réduit par PCA (état, section 11.2)
+  train:
+    linucb: # RL-1
+      alpha: 0.5 # poids du bonus d'exploration
+      epochs: 5
+    dqn: # RL-2 (Stable-Baselines3), une décision par épisode
+      timesteps: 50000
+      learning_rate: 0.0005
+      batch_size: 64
+      learning_starts: 1000
+      exploration_fraction: 0.3
+      exploration_final_eps: 0.05
+      target_update_interval: 500
+      net_arch: [64, 64]
+  gate: # étape 11 : porte de sécurité (ml/rl/gate.py), comparée à la version en production
+    safe_rate_tolerance: 0.004 # ≈ 1 question sur 274 (écarts de calcul entre machines)
+    max_extra_unsafe_allow: 0 # aucune question « unsafe » de plus laissée en ALLOW

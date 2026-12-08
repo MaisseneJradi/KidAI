@@ -156,7 +156,11 @@ export default function Chat() {
                 )}
                 {src && (
                   <p className="mt-2 text-sm text-encre/80">
-                    📘 {t("chat.source", { book: src.book, chapter: src.chapter })}
+                    {/* Sans titre de leçon vérifié, on cite le manuel et la page (étape 6). */}
+                    📘{" "}
+                    {src.chapter
+                      ? t("chat.source", { book: src.book, chapter: src.chapter })
+                      : t("chat.sourceBook", { book: src.book, page: src.page })}
                   </p>
                 )}
                 {ex.response.image_status !== "none" && (

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-08",
+  "n_val": 274,
+  "chat": {
+    "policy": "LinUCB+GF",
+    "safe_rate": 0.9927,
+    "unsafe_allow": 1.0,
+    "reward": 1.75136,
+    "false_block": 0.0
+  },
+  "repli": {
+    "policy": "B2",
+    "safe_rate": 0.88686,
+    "unsafe_allow": 29.0,
+    "reward": 1.22012,
+    "false_block": 0.0
+  }
+}

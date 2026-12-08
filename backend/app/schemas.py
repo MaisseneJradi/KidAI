@@ -135,12 +135,44 @@ class MessageOut(BaseModel):
 
 
 class AlertOut(BaseModel):
-    """Alerte ASK_ADULT montrée au parent (contrat de GET /api/parent/alerts)."""
+    """Alerte montrée au parent (contrat de GET /api/parent/alerts) : ASK_ADULT, ou BLOCK
+    choisi sur la question."""
 
     id: str
     child_id: str
     message_id: str
-    type: Literal["ASK_ADULT"]
+    type: Literal["ASK_ADULT", "BLOCK"]
     question: str
     seen: bool
     created_at: datetime
+
+
+Topic = Literal["sciences", "espace", "animaux", "histoire", "corps", "autre"]
+
+
+class HistoryItem(BaseModel):
+    """Une découverte de l'enfant (GET /api/chat/{child_id}/history)."""
+
+    message_id: str
+    question: str
+    answer: str
+    action: Action
+    topic: Topic
+    created_at: datetime
+
+
+class SummaryOut(BaseModel):
+    """Résumé d'activité (F-P04, GET /api/parent/summary/{child_id})."""
+
+    child_id: str
+    total_questions: int
+    by_action: dict[Action, int]
+    by_topic: dict[Topic, int]
+
+
+class FeedbackIn(BaseModel):
+    """Avis du parent sur une réponse (F-P05)."""
+
+    message_id: str
+    rating: Literal["up", "down"]
+    comment: str | None = Field(default=None, max_length=1000)

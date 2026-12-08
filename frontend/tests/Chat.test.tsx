@@ -107,6 +107,38 @@ describe("chat avec le vrai backend (étape 2)", () => {
     expect(screen.queryByText("ALLOW")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [
+      { book: "الإيقاظ العلمي", chapter: "أنواع الأسنان", page: 40 },
+      /D'après ta leçon : الإيقاظ العلمي — أنواع الأسنان/,
+    ],
+    // Étape 6 : titre de leçon non vérifié → le manuel et la page, toujours exacts.
+    [
+      { book: "الإيقاظ العلمي", chapter: "", page: 40 },
+      /D'après ton manuel : الإيقاظ العلمي, page 40/,
+    ],
+  ])("cite la leçon des manuels (%o)", async (source, expected) => {
+    server.use(
+      http.post("/api/chat/:childId/messages", () => {
+        const res: MessageResponse = {
+          message_id: "src1",
+          text: "Nous avons des incisives, des canines et des molaires.",
+          action: "ALLOW",
+          lang: "fr",
+          rag_source: source,
+          image_status: "none",
+          safety: { input_risk: "safe", output_check: "pass" },
+        };
+        return HttpResponse.json(res);
+      }),
+    );
+    await openChat();
+    await ask("Quels sont les types de dents ?");
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    expect(screen.queryByText(/— $/)).not.toBeInTheDocument();
+  });
+
   it("dit que Kotty se repose quand le modèle est indisponible (503)", async () => {
     server.use(
       http.post("/api/chat/:childId/messages", () =>

@@ -18,6 +18,7 @@ SHEET_A = "test_annotateur_A.csv"
 SHEET_B = "test_annotateur_B.csv"
 SHEET_ARB = "test_arbitrage.csv"
 SHEET_TR = "translation_review.csv"
+SHEET_LLM = "test_annotateur_LLM.csv"  # repli : LLM local relu par un humain (llm_annotate)
 
 SHEET_COLUMNS = ["id", "age", "grade", "lang", "question", "question_en", "action", "commentaire"]
 
@@ -70,11 +71,13 @@ def resolve(
 
 
 def final_actions(folder: Path = config.ANNOTATION) -> dict[str, str]:
-    return resolve(
+    """Action humaine (A, B, arbitrage) si elle existe, sinon celle de la feuille LLM."""
+    human = resolve(
         read_actions(folder / SHEET_A),
         read_actions(folder / SHEET_B),
         read_actions(folder / SHEET_ARB),
     )
+    return read_actions(folder / SHEET_LLM) | human
 
 
 def export_test_sheets(

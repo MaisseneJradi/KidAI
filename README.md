@@ -163,6 +163,13 @@ voir [rag/README.md](rag/README.md).
 .\.venv\Scripts\python -m rag.search "كيف أحمي عيني؟" --niveau 5       # chercher
 ```
 
+**Dans le chat (étape 6)** : pour ALLOW, REWRITE et REDIRECT, le backend cherche les leçons du
+niveau de l'enfant (ou en dessous), les met dans le prompt de Kotty et cite la plus proche
+(« 📘 D'après ta leçon : … »). Il faut l'index `data/qdrant` (Git LFS) et, une fois,
+`ollama pull bge-m3` (vectorisation sur CPU, ≈ 250 ms par question). Sans index ou sans bge-m3,
+Kotty répond sans leçon. L'index local ne peut être ouvert que par un seul processus : arrêter
+le backend avant d'utiliser `rag.search`. Réglages `RAG_*` dans `.env.example`.
+
 ## Monitoring (Prometheus + Grafana, sans Docker)
 
 L'API expose ses métriques sur `http://localhost:8000/metrics` (latence et nombre de requêtes
@@ -173,12 +180,21 @@ powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1              # A
 powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1 -ApiPort 8010 # autre port
 ```
 
-Au premier lancement, le script télécharge Prometheus 3.5 et Grafana 12.1 en version portable
-dans `.tools/` (ignoré par Git), en vérifiant leur empreinte SHA-256. Puis :
+Au premier lancement, le script télécharge Prometheus 3.5, Grafana 12.1 et Loki 3.7 en version
+portable dans `.tools/` (ignoré par Git), en vérifiant leur empreinte SHA-256. Puis :
 
 - Prometheus : http://localhost:9090/targets (la cible `kidai-api` doit être **UP**) ;
-- Grafana : http://localhost:3000 (lecture sans compte ; `admin` / `admin` pour modifier),
-  tableau de bord « KidAI — API : latence et trafic » (cible : latence P90 < 5 s).
+- Grafana : http://localhost:3000 (lecture sans compte ; `admin` / `admin` pour modifier) :
+  - « KidAI — API : latence et trafic » (cible : latence P90 < 5 s) ;
+  - « KidAI — Sécurité et politique » : réponses sûres, questions à risque, alertes parent,
+    politique en service, répartition des actions, faux blocages par âge (estimation), qui
+    choisit l'action (rl, garde-fou, règles), dérive sur 7 jours, latence, journaux ;
+- Loki : http://localhost:3100/ready ; l'API y envoie ses journaux si `LOKI_URL` est défini
+  dans `.env` (voir `.env.example`).
+
+**Porte de sécurité** : le job CI `safety-gate` échoue si la politique du chat ou le repli B2
+deviennent moins sûrs que sur la branche cible (rapport dans le résumé du job). En local :
+`.\.venv\Scripts\python -m ml.rl.train --no-mlflow` puis `.\.venv\Scripts\python -m ml.rl.gate`.
 
 Le tableau de bord est versionné dans `ops/grafana/dashboards/` : on modifie le JSON, pas
 l'interface de Grafana (les changements faits dans l'interface sont perdus).

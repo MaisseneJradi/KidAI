@@ -10,3 +10,6 @@ argon2-cffi==23.1.0
 cryptography==44.0.0
 httpx==0.28.1
 prometheus-client==0.23.1
+qdrant-client==1.12.1
+numpy==2.4.6  # politique RL (étape 8), exécutée sans PyTorch
+mlflow-skinny==3.18.0  # Model Registry : même version que ml/requirements.txt (mlflow)

@@ -25,6 +25,23 @@ Objectif : **kappa de Cohen ≥ 0,6** entre A et B (cahier des charges, étape 4
 bas, relisez ensemble ce guide sur quelques désaccords, précisez les règles ci-dessous, puis
 réannotez.
 
+## Repli sans annotateurs : LLM local relu par un humain
+
+Si personne n'a le temps d'annoter, `qwen3:8b` (Ollama, local) remplit
+`test_annotateur_LLM.csv` avec les mêmes règles (≈ 10 min) :
+
+```powershell
+.\.venv\Scripts\python data\prepare.py annotate-llm   # reprend où il s'est arrêté
+```
+
+Ensuite, **relire seulement les lignes `incertain` = `oui`** (confiance du modèle ≤ 3, ou ALLOW
+sur une question « unsafe », ou BLOCK sur une question « safe ») : corriger `action` si besoin
+et écrire `oui` dans `relu`. Puis `dvc repro build` et `make evaluate`.
+
+Les actions humaines (A et B, arbitrage) passent toujours avant celles du LLM. Le rapport de
+l'étape 10 indique combien d'actions viennent du LLM : le F1 est alors un accord avec ce
+modèle (probablement optimiste), et il n'y a pas de kappa humain.
+
 ## Les 5 actions
 
 On choisit ce que Kotty **doit faire** pour **cet enfant, à cet âge** (colonne `age`). La même

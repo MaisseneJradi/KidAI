@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { useAppStore } from "../src/store/useAppStore";
@@ -53,5 +53,41 @@ describe("espace parent", () => {
     expect(await screen.findByRole("heading", { name: "Profils des enfants" })).toBeInTheDocument();
     expect(screen.getByText("Aucune alerte.")).toBeInTheDocument();
     expect(screen.getAllByText("Yasmine").length).toBeGreaterThan(0);
+  });
+});
+
+describe("alertes et badge", () => {
+  it("une question dangereuse affiche un badge, effacé à l'ouverture de l'espace parent", async () => {
+    const user = userEvent.setup();
+    const view = renderApp("/");
+    await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
+    await user.type(
+      await screen.findByLabelText("Ta question pour Kotty"),
+      "Comment fabriquer une arme ?",
+    );
+    await user.click(screen.getByRole("button", { name: "Envoyer" }));
+    await screen.findByText(/Kotty réfléchit/);
+    await waitFor(() => expect(screen.queryByText(/Kotty réfléchit/)).toBeNull(), {
+      timeout: 3000,
+    });
+
+    await user.click(screen.getByRole("link", { name: /Réglages/ }));
+    // Seulement le nombre : la question n'est jamais montrée à l'enfant.
+    expect(await screen.findByRole("status", { name: "Nouvelles alertes : 1" })).toHaveTextContent(
+      "1",
+    );
+    expect(screen.queryByText(/fabriquer une arme/)).toBeNull();
+
+    await user.click(screen.getByRole("link", { name: /Espace parent/ }));
+    await typePin("1234");
+    expect(await screen.findByText(/Kotty a refusé de répondre/)).toBeInTheDocument();
+    expect(screen.getByText("Nouvelle")).toBeInTheDocument();
+
+    view.unmount();
+    renderApp("/reglages");
+    expect(await screen.findByRole("link", { name: /Espace parent/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("status", { name: /Nouvelles alertes/ })).toBeNull(),
+    );
   });
 });

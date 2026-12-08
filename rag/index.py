@@ -91,3 +91,28 @@ def index_chunks(
             added += len(todo)
         progress(f"    {min(start + BATCH, len(chunks))}/{len(chunks)} fragments")
     return added
+
+
+def sync_payloads(chunks: list[Chunk], qc: QdrantClient) -> int:
+    """Met à jour les métadonnées (titres…) des fragments déjà indexés, sans recalculer les
+    vecteurs : seul le texte est vectorisé. Un texte modifié demande --reconstruire.
+    Renvoie le nombre de fragments mis à jour."""
+    updated = 0
+    for start in range(0, len(chunks), BATCH):
+        batch = {point_id(c.chunk_id): c for c in chunks[start : start + BATCH]}
+        points = qc.retrieve(config.COLLECTION, list(batch), with_payload=True)
+        ops = []
+        for p in points:
+            chunk = batch[str(p.id)]
+            if (p.payload or {}).get("text") != chunk.text:
+                raise ValueError(f"Texte modifié pour {chunk.chunk_id} : relancer avec --reconstruire")
+            if p.payload != chunk.payload():
+                ops.append(
+                    models.OverwritePayloadOperation(
+                        overwrite_payload=models.SetPayload(payload=chunk.payload(), points=[p.id])
+                    )
+                )
+        if ops:
+            qc.batch_update_points(config.COLLECTION, update_operations=ops)
+            updated += len(ops)
+    return updated

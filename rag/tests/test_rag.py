@@ -176,3 +176,57 @@ def test_search_filters_by_grade_and_language(qc: QdrantClient) -> None:
 
     assert search("النسر", max_grade=9, lang="fr", embed=fake_embed, qc=qc) == []
     assert {h.chunk_id for h in search("النسر", embed=fake_embed, qc=qc)} == {"nisr4", "nisr8"}
+
+
+# ------------------------------------------------------------------ titres vérifiés (étape 6)
+
+
+def test_generic_or_empty_titles_are_dropped() -> None:
+    from rag.chunk import checked_title, title_words
+
+    assert title_words("الموضوع : أنواع الأسنان ووظائفها") == ["انواع", "اسنان", "ووظائفها"]
+    for junk in ("الدرس : الدرس", "الوحدة : الأساسية", "الوحدة : ألف طن", "الحصة : المراحل", ""):
+        assert checked_title(junk, 10, "نص الدرس", 10) == "", junk
+
+
+def test_title_kept_near_its_page_or_when_text_supports_it() -> None:
+    from rag.chunk import checked_title
+
+    title = "الوحدة : الضوء"
+    skeleton = "يتركب الهيكل العظمي من مجموعة عظام مختلفة الأشكال"
+    assert checked_title(title, 40, skeleton, 41) == title  # suite de la leçon
+    assert checked_title(title, 40, skeleton, 47) == ""  # titre hérité d'une leçon lointaine
+    assert checked_title(title, 40, "ينتشر الضوء في خطوط مستقيمة", 47) == title
+
+
+def test_lost_heading_does_not_mislabel_next_lesson(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(config, "CHUNK_TOKENS", 12)
+    monkeypatch.setattr(config, "CHUNK_OVERLAP", 0)
+    monkeypatch.setattr(config, "CHUNK_MIN_TOKENS", 1)
+    pages = [
+        {"page": 10, "text": "الوحدة : الضوء\nينتشر الضوء في خطوط مستقيمة من المصدر"},
+        # titre de la leçon suivante raté par l'OCR : même section, pages lointaines
+        {"page": 15, "text": "يتركب الهيكل العظمي من عظام كثيرة تحمي الأعضاء"},
+    ]
+    chunks = chunk_document(DOC, pages, words)
+    by_page = {c.page: c for c in chunks}
+    assert by_page[10].chapter == "الوحدة : الضوء"
+    assert by_page[15].chapter == "" and by_page[15].unit == ""
+
+
+def test_sync_payloads_updates_titles_without_new_vectors(qc: QdrantClient) -> None:
+    from rag.index import sync_payloads
+
+    chunk = make_chunk("a", "النسر يطير", 4, "ar")
+    index_chunks([chunk], fake_embed, qc, progress=lambda _m: None)
+    before = qc.retrieve(config.COLLECTION, [point_id("a")], with_vectors=True)[0]
+
+    chunk.chapter = ""
+    assert sync_payloads([chunk], qc) == 1
+    assert sync_payloads([chunk], qc) == 0  # rien à changer
+    after = qc.retrieve(config.COLLECTION, [point_id("a")], with_vectors=True)[0]
+    assert after.payload["chapter"] == "" and after.vector == before.vector
+
+    chunk.text = "نص آخر"
+    with pytest.raises(ValueError, match="reconstruire"):
+        sync_payloads([chunk], qc)

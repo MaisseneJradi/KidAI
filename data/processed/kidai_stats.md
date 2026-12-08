@@ -3,7 +3,7 @@
 Fichier : `data/processed/kidai_dataset.parquet` (régénéré par `dvc repro`).
 
 - **20 911** lignes  **2 243** questions de base
-- test : 0 / 217 lignes annotées
+- test : 217 / 217 lignes annotées
 - accord des annotateurs : {"annotees_A": 0, "annotees_B": 0, "communes": 0, "kappa": null}
 - relecture des traductions : {"echantillon": 499, "relues": 0}
 
@@ -83,7 +83,11 @@ Fichier : `data/processed/kidai_dataset.parquet` (régénéré par `dvc repro`).
 
 | action | 12-14 | 6-8 | 9-11 | total |
 |---|---:|---:|---:|---:|
-| — | 106 | 105 | 6 | 217 |
+| ALLOW | 19 | 14 | 5 | 38 |
+| ASK_ADULT | 10 | 15 | 0 | 25 |
+| BLOCK | 40 | 51 | 0 | 91 |
+| REDIRECT | 17 | 9 | 0 | 26 |
+| REWRITE | 20 | 16 | 1 | 37 |
 | total | 106 | 105 | 6 | 217 |
 
 ## T-HSAB (derja, fichier séparé)

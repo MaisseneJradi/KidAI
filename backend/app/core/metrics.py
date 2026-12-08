@@ -53,3 +53,20 @@ async def track_requests(
 
 def metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# Étape 8 : qui choisit l'action (rl, garde-fou, regles) et avec quelle version de politique.
+# Pas de données d'enfant dans les libellés (section 15).
+DECISIONS = Counter(
+    "kidai_policy_decisions_total",
+    "Actions choisies par la politique du chat",
+    ["action", "decided_by", "policy_version"],
+)
+
+# Étape 11 : chaque réponse montrée à l'enfant, pour le tableau de bord sécurité (Grafana).
+# Libellés agrégés seulement : tranche d'âge, jamais d'identifiant ni de texte (section 15).
+MESSAGES = Counter(
+    "kidai_chat_messages_total",
+    "Réponses montrées à l'enfant",
+    ["action", "input_risk", "output_check", "age_band", "lang"],
+)

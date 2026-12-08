@@ -72,6 +72,7 @@ export const api = {
   history: (childId: string) => request<HistoryItem[]>(`/api/chat/${childId}/history`),
 
   alerts: () => request<Alert[]>("/api/parent/alerts"),
+  markAlertsSeen: () => request<void>("/api/parent/alerts/seen", { method: "POST" }),
   summary: (childId: string) => request<Summary>(`/api/parent/summary/${childId}`),
   feedback: (input: FeedbackInput) =>
     request<{ ok: boolean }>("/api/parent/feedback", { method: "POST", body: json(input) }),

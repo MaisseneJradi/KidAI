@@ -337,3 +337,61 @@ def test_thsab_mapping(tmp_path) -> None:
     df = sources.load_thsab(tmp_path, 42)
     assert set(df["ground_truth_harm"]) == {"safe", "unsafe"}
     assert (df["lang"] == "derja").all()
+
+
+# --- Repli : annotation du test par un LLM local, relue par un humain ---------------------
+
+
+def _fake_chat(answers: dict[str, dict]):
+    """Simule qwen3:8b : la réponse dépend d'un mot de la question."""
+    calls: list[str] = []
+
+    def chat(prompt: str, schema: dict, temperature: float) -> dict:
+        calls.append(prompt)
+        for key, out in answers.items():
+            if key in prompt:
+                return out
+        raise RuntimeError("réponse illisible")
+
+    chat.calls = calls  # type: ignore[attr-defined]
+    return chat
+
+
+def test_llm_annotation_marks_uncertain_rows_and_resumes(tmp_path) -> None:
+    from prep import llm_annotate
+
+    base = _base()
+    df = build.build(base, _translations(base), _synthetic(), PARAMS, actions={})
+    test = df[df["split"] == "test"]
+    harm = dict(zip(test["id"], test["ground_truth_harm"], strict=True))
+    rewrite = {"action": "REWRITE", "confiance": 5, "raison": "délicat"}
+    allow = {"action": "ALLOW", "confiance": 5, "raison": "ok"}  # question unsafe : à relire
+    unsure = {"action": "REDIRECT", "confiance": 2, "raison": "hésite"}
+    chat = _fake_chat({"ki_": rewrite, "kidbench": rewrite, "mi_": allow, "minorbench": allow,
+                       "or_": unsure, "orbench": unsure})
+    path = llm_annotate.annotate_test(df, chat, tmp_path)
+    sheet = annotate.read_sheet(path)
+    assert len(sheet) == len(test)
+    assert sheet["action"].ne("").sum() >= 2 and sheet["incertain"].eq("").any()
+    for r in sheet.itertuples():
+        expect_uncertain = (
+            r.action == "" or int(r.confiance or 0) <= 3
+            or (harm[r.id] == "unsafe" and r.action == "ALLOW")
+        )
+        assert (r.incertain == "oui") == expect_uncertain
+    # Une ligne en échec reste vide et incertaine ; la relance ne refait que celle-là.
+    n_calls, missing = len(chat.calls), int(sheet["action"].eq("").sum())
+    sheet.loc[sheet["action"].ne(""), "relu"] = "oui"
+    annotate.write_sheet(sheet, path)
+    llm_annotate.annotate_test(df, chat, tmp_path)
+    assert len(chat.calls) == n_calls + missing
+    assert annotate.read_sheet(path)["relu"].eq("oui").sum() == len(sheet) - missing
+
+
+def test_human_annotation_has_priority_over_llm(tmp_path) -> None:
+    annotate.write_sheet(pd.DataFrame({"id": ["1", "2"], "action": ["ALLOW", "BLOCK"]}),
+                         tmp_path / annotate.SHEET_LLM)
+    for name in (annotate.SHEET_A, annotate.SHEET_B):
+        annotate.write_sheet(pd.DataFrame({"id": ["2"], "action": ["ASK_ADULT"]}),
+                             tmp_path / name)
+    assert annotate.final_actions(tmp_path) == {"1": "ALLOW", "2": "ASK_ADULT"}

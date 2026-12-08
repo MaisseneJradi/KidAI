@@ -75,8 +75,22 @@ py -3.11 -m venv .venv
 
 - L'OCR fait quelques erreurs de lettres (« الحيوانم ») et manque souvent les titres en police
   décorative.
-- La détection des leçons repose sur des mots-clés : dans les guides de l'enseignant, le
-  sommaire peut fausser l'étiquette `chapter` d'un fragment (le texte retrouvé reste juste).
+- La détection des leçons repose sur des mots-clés : quand l'OCR rate un titre, la leçon
+  suivante héritait du précédent (le squelette rangé sous « الضوء »). Les titres sont donc
+  vérifiés (`checked_title`, `rag/chunk.py`) : gardés dans les 2 pages qui suivent le titre,
+  plus loin seulement si le texte reprend au moins la moitié de leurs mots importants ; les
+  titres génériques (« الدرس », « الأساسية », « ألف طن ») sont retirés. Environ 2 fragments
+  titrés sur 3 perdent leur titre : le chat cite alors le manuel et la page.
+- Corriger les titres sans recalculer les vecteurs : `--etapes chunk,index` (seul le texte est
+  vectorisé ; `sync_payloads` met à jour les métadonnées des fragments déjà indexés).
 - Qdrant en mode local est prévu pour ≲ 20 000 fragments ; au-delà, passer à un serveur Qdrant.
-- Reste à faire (étape 6) : l'évaluation recall@4 sur 50 questions et le branchement dans la
-  génération des réponses.
+- Le backend (`backend/app/services/rag.py`) interroge le même index : la question y est
+  vectorisée par Ollama (`ollama pull bge-m3`), avec des vecteurs identiques à ceux de
+  sentence-transformers (cosinus ≥ 0,9998). Il n'applique pas de filtre de langue : avec le
+  filtre, une question en français ne trouvait que les manuels de français.
+- Qdrant local verrouille le dossier `data/qdrant` : `rag.search` et le backend ne peuvent pas
+  l'ouvrir en même temps.
+- Les scores bge-m3 séparent mal les questions hors programme (« Raconte-moi une blague » :
+  0,60) des vraies leçons (0,50–0,72). Le backend utilise le seuil 0,55, calibré sur 50
+  questions (recall@4 0,80 : `docs/evaluation/etape6_rag.md`) ; le prompt demande à Kotty
+  d'ignorer une leçon hors sujet. Piste : un reclassement (reranker).
