@@ -1,0 +1,12 @@
+# Étape 7 : politique RL (environnement .venv à la racine du dépôt, avec data/requirements.txt).
+# ml/ réutilise des modules du backend (prompts de Kotty, gardien, politique B2, RAG) : leurs
+# dépendances sont listées ici aussi.
+-r ../data/requirements.txt
+gymnasium==1.4.0
+stable-baselines3==2.9.2  # installe PyTorch
+scikit-learn==1.9.1  # PCA du vecteur de la question
+mlflow==3.18.0  # suivi en local : base SQLite dans mlruns/
+httpx==0.28.1
+pydantic-settings==2.16.2
+email-validator==2.2.0
+qdrant-client==1.12.1

@@ -24,3 +24,5 @@ data/processed/cnp/** filter=lfs diff=lfs merge=lfs -text
 *.jpg binary
 *.pdf binary
 *.woff2 binary
+# Cache RL de l'étape 7 (≈ 13 h de calcul, 24 Mo, vecteurs bge-m3) : dans Git LFS aussi.
+data/cache/rl_* filter=lfs diff=lfs merge=lfs -text

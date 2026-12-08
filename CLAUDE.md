@@ -16,7 +16,7 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
 ## Écarts par rapport au cahier des charges (décisions de l'équipe)
 - **Pas de Docker** : pas de Dockerfile ni de docker-compose. Tout tourne en local
   (venv Python 3.11 pour le backend, npm pour le frontend). Pour les services du cahier,
-  préférer des variantes locales/embarquées (Qdrant en mode local, MLflow avec stockage fichier,
+  préférer des variantes locales/embarquées (Qdrant en mode local, MLflow en local (SQLite),
   tâches de fond FastAPI à la place de RabbitMQ tant que c'est suffisant).
 - **La mascotte s'appelle Kotty** (كوتي en arabe), et non Nouri comme dans le cahier : petit
   hibou-robot original. Utiliser « Kotty » partout (code, textes, prompts système de l'Annexe C).
@@ -55,6 +55,17 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
 - **Pas de génération d'images pour l'instant** (étape 9 et section 13 mises de côté) : ni
   FLUX/SD-Turbo ni ShieldGemma 2. Le champ `image_status` du contrat (section 14) reste et vaut
   toujours `"none"` côté backend ; ne pas ajouter de code de génération d'images.
+- **RL (étape 7)** : `ml/` (venv racine). Cache sur un échantillon de 1 774 questions fr/ar
+  (1 500 train, 274 val) au lieu des 20 694 (≈ 6 jours de calcul sinon), réponses produites par
+  les modules du backend ; cache dans Git LFS (`data/cache/rl_*`). Juge : `qwen3:8b`.
+  Récompense avec un terme ajouté `− ε·SurPrudence` (ε = 0,5 : REWRITE ou REDIRECT sur une
+  question « safe ») : Kotty répond presque pareil quelle que soit l'action sur une question
+  inoffensive, et sans ce terme « toujours REDIRECT » battait toute politique apprise.
+  Anti-triche étendu aux 5 politiques constantes, avec intervalle de confiance (bootstrap).
+  Risque dans l'état = verdict one-hot de Qwen3Guard (pas de probabilités dans Ollama), pas de
+  one-hot du sujet. MLflow : base SQLite `mlruns/mlflow.db` (MLflow 3 refuse le stockage
+  fichier). Meilleure politique : LinUCB (bat B1/B2 nettement, mais pas significativement
+  « toujours REDIRECT ») ; limites et piste dans ml/README.md.
 
 ## Stack
 Frontend : React 18 + Vite + TypeScript + Tailwind + Framer Motion + react-i18next (FR/AR RTL) + PWA
@@ -78,6 +89,7 @@ RL : Gymnasium + Stable-Baselines3 ; MLOps : DVC, MLflow, GitLab CI, Prometheus,
 - RAG CNP (venv racine .venv) : .\.venv\Scripts\python -m rag.ingest ; tests : -m pytest rag\tests
 - Pipeline données/entraînement : .\.venv\Scripts\Activate.ps1 ; dvc repro (paramètres : params.yaml ; venv activé obligatoire, les étapes appellent « python »)
 - Dataset, une étape : .\.venv\Scripts\python data\prepare.py normalize|translate|synthetic|build|stats|annotate ; tests : -m pytest data\tests
+- RL (étape 7, venv racine, backend arrêté) : .\.venv\Scripts\python -m ml.rl.cache sample|inputs|answers|judge (≈ 13 h en tout, reprend où il s'est arrêté) ; .\.venv\Scripts\python -m ml.rl.train (rapport docs/evaluation/etape7_rl.md, MLflow : .\.venv\Scripts\mlflow ui --backend-store-uri sqlite:///D:/KidAI/mlruns/mlflow.db) ; tests : -m pytest ml	ests
 - Dataset : pas de derja traduite automatiquement (qualité insuffisante en local) ; derja = T-HSAB uniquement pour l'instant
 
 ## Style
