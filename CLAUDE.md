@@ -37,10 +37,24 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
 - **Données du RAG dans Git LFS** (`data/processed/cnp/`, `data/qdrant/`) : le dépôt GitHub doit
   rester **privé** (manuels CNP sous droits). Les PDF (`data/raw/cnp/`) restent hors Git.
 - **CI : GitHub Actions** (`.github/workflows/ci.yml`) au lieu de GitLab CI : le dépôt est sur GitHub.
+- **RAG dans le chat (étape 6)** : app/services/rag.py. La question est vectorisée par Ollama
+  (`bge-m3`, sur CPU : même vecteurs que l'index construit avec sentence-transformers, pas de
+  PyTorch dans le backend). **Pas de filtre de langue** (section 12.3) : les sciences
+  s'enseignent en arabe, une question en français doit retrouver la leçon arabe. Filtre niveau ≤
+  celui de l'enfant. Seulement pour ALLOW / REWRITE / REDIRECT ; sans index ou si Ollama échoue,
+  Kotty répond sans leçon. Seuil 0,55, calibré par recall@4 (scripts.eval_rag). Qdrant local
+  verrouille l'index : ne pas lancer `rag.search` pendant que le backend tourne.
+- **Performances Ollama (GPU 4 Go)** : `OLLAMA_URL=http://127.0.0.1:11434` et jamais
+  `localhost` (sous Windows : 2 s perdues par connexion, essai IPv6 d'abord). Gardien et bge-m3
+  sur CPU, Kotty seul sur le GPU (`OLLAMA_NUM_GPU=99` dans le `.env` local), modèles gardés
+  30 min (`OLLAMA_KEEP_ALIVE`). Mesuré : 25 s → 3,5-5 s par question.
 - **Monitoring sans Docker** : Prometheus et Grafana portables, téléchargés et lancés par
   `scripts\monitoring.ps1` ; configuration et tableaux de bord dans `ops/`.
 - **PostgreSQL 17** installé en local (service Windows `postgresql-x64-17`, port 5432),
   base `kidai`, utilisateur `kidai`. URL dans `.env` (`DATABASE_URL`).
+- **Pas de génération d'images pour l'instant** (étape 9 et section 13 mises de côté) : ni
+  FLUX/SD-Turbo ni ShieldGemma 2. Le champ `image_status` du contrat (section 14) reste et vaut
+  toujours `"none"` côté backend ; ne pas ajouter de code de génération d'images.
 
 ## Stack
 Frontend : React 18 + Vite + TypeScript + Tailwind + Framer Motion + react-i18next (FR/AR RTL) + PWA
@@ -57,6 +71,7 @@ RL : Gymnasium + Stable-Baselines3 ; MLOps : DVC, MLflow, GitLab CI, Prometheus,
 - Tests avec les vrais modèles (Ollama) : $env:KIDAI_REAL_MODELS = "1" ; .\.venv\Scripts\python -m pytest -m real_models
 - Évaluation sécurité (20 exemples, rapport docs/evaluation/etape3_securite.md) : cd backend ; .\.venv\Scripts\python -m scripts.eval_safety
 - Démo des 5 actions, vrais modèles (rapport docs/evaluation/etape5_actions.md) : cd backend ; .\.venv\Scripts\python -m scripts.demo_actions
+- Évaluation RAG (recall@4, 50 questions, rapport docs/evaluation/etape6_rag.md ; backend arrêté) : cd backend ; .\.venv\Scripts\python -m scripts.eval_rag
 - Tests frontend : cd frontend ; npm test ; npm run test:e2e
 - Monitoring : powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1 [-ApiPort 8010]   (Prometheus :9090, Grafana :3000 ; métriques API sur /metrics)
 - Frontend en mode démo (MSW, sans backend) par défaut ; VITE_USE_MOCKS=false pour l'API réelle

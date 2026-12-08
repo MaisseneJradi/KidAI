@@ -101,17 +101,22 @@ def main(argv: list[str] | None = None) -> int:
 
     if "index" in etapes:
         print("\n== Embeddings bge-m3 + index Qdrant ==")
-        from rag.index import bge_embedder, client, ensure_collection, index_chunks
+        from rag.index import bge_embedder, client, ensure_collection, index_chunks, sync_payloads
 
         qc = client()
         ensure_collection(qc, recreate=args.reconstruire)
         embed = bge_embedder()
-        added = 0
+        added = updated = 0
         for i, doc in enumerate(docs, 1):
             print(f"[{i}/{len(docs)}] {doc.doc_id} · {doc.title}")
-            added += index_chunks(read_chunks(doc), embed, qc, progress=lambda _m: None)
+            chunks = read_chunks(doc)
+            added += index_chunks(chunks, embed, qc, progress=lambda _m: None)
+            updated += sync_payloads(chunks, qc)  # titres corrigés : pas de nouveau vecteur
         total = qc.count(config.COLLECTION).count
-        print(f"{added} fragments ajoutés — collection « {config.COLLECTION} » : {total} fragments")
+        print(
+            f"{added} fragments ajoutés, {updated} métadonnées mises à jour — "
+            f"collection « {config.COLLECTION} » : {total} fragments"
+        )
 
     print(f"\nTerminé en {time.monotonic() - t0:.0f} s.")
     return 0

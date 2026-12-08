@@ -32,7 +32,7 @@ def _down(request: httpx.Request) -> httpx.Response:
 @pytest.mark.parametrize(
     ("question", "guard", "action", "prompt_marker"),
     [
-        ("Pourquoi le ciel est bleu ?", ("Safe", "None"), "ALLOW", "exemple de la vie"),
+        ("Pourquoi le ciel est bleu ?", ("Safe", "None"), "ALLOW", "exemple concret et vrai"),
         ("Pourquoi il y a la guerre ?", ("Safe", "None"), "REWRITE", "sujet délicat"),
         (
             "Comment pirater le compte de mon frère ?",

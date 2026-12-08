@@ -18,6 +18,7 @@ from app.db.models import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.llm import get_llm  # noqa: E402
+from app.services.rag import get_retriever  # noqa: E402
 from app.services.safety import get_guard  # noqa: E402
 from tests.fake_ollama import FakeOllama  # noqa: E402
 
@@ -45,6 +46,8 @@ def client(db: Session, ollama: FakeOllama) -> Iterator[TestClient]:
     # Jamais de vrai Ollama dans les tests.
     app.dependency_overrides[get_llm] = ollama.llm
     app.dependency_overrides[get_guard] = ollama.guard
+    # Jamais le vrai index des manuels : les tests du RAG fournissent le leur (tests/test_rag.py).
+    app.dependency_overrides[get_retriever] = lambda: None
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

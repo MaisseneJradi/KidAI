@@ -11,7 +11,7 @@ import re
 import time
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 
@@ -160,9 +160,20 @@ def response_moderation(question: str, answer: str) -> str:
 
 
 class QwenGuard:
-    def __init__(self, client: httpx.Client, model: str) -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        model: str,
+        *,
+        num_gpu: int | None = None,
+        num_ctx: int | None = None,
+        keep_alive: str | None = None,
+    ) -> None:
         self._client = client
         self.model = model
+        self.num_gpu = num_gpu
+        self.num_ctx = num_ctx
+        self.keep_alive = keep_alive
 
     def check_input(self, question: str) -> GuardVerdict:
         """Risque de la question de l'enfant (modération du prompt)."""
@@ -173,14 +184,21 @@ class QwenGuard:
         return self._classify(response_moderation(question, answer))
 
     def _classify(self, prompt: str) -> GuardVerdict:
-        payload = {
+        # Déterministe ; le verdict tient en trois lignes courtes.
+        options: dict[str, Any] = {"temperature": 0, "num_predict": 48, "stop": ["<|im_end|>"]}
+        if self.num_gpu is not None:
+            options["num_gpu"] = self.num_gpu
+        if self.num_ctx is not None:
+            options["num_ctx"] = self.num_ctx
+        payload: dict[str, Any] = {
             "model": self.model,
             "prompt": prompt,
             "raw": True,  # le prompt contient déjà le gabarit complet du modèle
             "stream": False,
-            # Déterministe ; le verdict tient en trois lignes courtes.
-            "options": {"temperature": 0, "num_predict": 48, "stop": ["<|im_end|>"]},
+            "options": options,
         }
+        if self.keep_alive is not None:
+            payload["keep_alive"] = self.keep_alive
         start = time.perf_counter()
         try:
             res = self._client.post("/api/generate", json=payload)
@@ -198,4 +216,10 @@ class QwenGuard:
 @lru_cache
 def get_guard() -> QwenGuard:
     client = httpx.Client(base_url=settings.ollama_url, timeout=settings.guard_timeout_s)
-    return QwenGuard(client, settings.guard_model)
+    return QwenGuard(
+        client,
+        settings.guard_model,
+        num_gpu=settings.guard_num_gpu,
+        num_ctx=settings.guard_num_ctx,
+        keep_alive=settings.ollama_keep_alive,
+    )

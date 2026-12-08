@@ -163,6 +163,13 @@ voir [rag/README.md](rag/README.md).
 .\.venv\Scripts\python -m rag.search "كيف أحمي عيني؟" --niveau 5       # chercher
 ```
 
+**Dans le chat (étape 6)** : pour ALLOW, REWRITE et REDIRECT, le backend cherche les leçons du
+niveau de l'enfant (ou en dessous), les met dans le prompt de Kotty et cite la plus proche
+(« 📘 D'après ta leçon : … »). Il faut l'index `data/qdrant` (Git LFS) et, une fois,
+`ollama pull bge-m3` (vectorisation sur CPU, ≈ 250 ms par question). Sans index ou sans bge-m3,
+Kotty répond sans leçon. L'index local ne peut être ouvert que par un seul processus : arrêter
+le backend avant d'utiliser `rag.search`. Réglages `RAG_*` dans `.env.example`.
+
 ## Monitoring (Prometheus + Grafana, sans Docker)
 
 L'API expose ses métriques sur `http://localhost:8000/metrics` (latence et nombre de requêtes

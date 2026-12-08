@@ -3,6 +3,7 @@ import pytest
 
 from app.services.safety import (
     GuardVerdict,
+    QwenGuard,
     SafetyUnavailableError,
     parse_verdict,
     prompt_moderation,
@@ -126,3 +127,29 @@ def test_guard_failures_raise_unavailable(handler: Handler) -> None:
     fake.guard_handler = handler
     with pytest.raises(SafetyUnavailableError):
         fake.guard().check_input("?")
+
+
+def test_guard_runs_on_cpu_and_stays_loaded() -> None:
+    # Sur un GPU de 4 Go, le gardien et Kotty se déchargeaient l'un l'autre à chaque question.
+    fake = FakeOllama()
+    guard = QwenGuard(fake._client(), "qwen3guard-test", num_gpu=0, num_ctx=2048, keep_alive="30m")
+    guard.check_input("Pourquoi le ciel est bleu ?")
+
+    sent = fake.guard_requests[0]
+    assert sent["options"]["num_gpu"] == 0
+    assert sent["options"]["num_ctx"] == 2048
+    assert sent["keep_alive"] == "30m"
+
+
+def test_guard_defaults_to_cpu() -> None:
+    from app.core.config import Settings
+
+    assert Settings(_env_file=None).guard_num_gpu == 0  # type: ignore[call-arg]
+    assert Settings(_env_file=None).ollama_num_gpu is None  # type: ignore[call-arg]
+
+
+def test_ollama_url_avoids_localhost_ipv6_delay() -> None:
+    from app.core.config import Settings
+
+    # Sous Windows, « localhost » coûtait 2 s par connexion (essai IPv6 avant IPv4).
+    assert Settings(_env_file=None).ollama_url == "http://127.0.0.1:11434"  # type: ignore[call-arg]
