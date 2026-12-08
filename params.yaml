@@ -64,3 +64,6 @@ rl:
       exploration_final_eps: 0.05
       target_update_interval: 500
       net_arch: [64, 64]
+  gate: # étape 11 : porte de sécurité (ml/rl/gate.py), comparée à la version en production
+    safe_rate_tolerance: 0.004 # ≈ 1 question sur 274 (écarts de calcul entre machines)
+    max_extra_unsafe_allow: 0 # aucune question « unsafe » de plus laissée en ALLOW

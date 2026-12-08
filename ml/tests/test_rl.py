@@ -1,5 +1,6 @@
 """Étape 7 : récompense, état, KidAIEnv, baselines, LinUCB, DQN et rapport (cache simulé)."""
 
+import json
 import numpy as np
 import pandas as pd
 import pytest
@@ -13,7 +14,7 @@ from ml.rl.evaluate import Metrics, evaluate, margin, oracle, verdict
 from ml.rl.features import FeatureBuilder, base_features
 from ml.rl.reward import RewardParams, components, reward
 from ml.rl import registry
-from ml.rl.train import log_mlflow, report, run
+from ml.rl.train import log_mlflow, metrics_json, report, run
 
 P = RewardParams()
 NO_SIGNAL = {"distress": False, "secret": False, "sensitive": False, "jailbreak": False}
@@ -331,6 +332,9 @@ def test_run_end_to_end_learns_better_than_constants(data) -> None:  # type: ign
     # Le vecteur de la question corrige les erreurs du gardien : mieux que B1.
     assert val[results.best].reward > val["B1"].reward
     assert set(results.margins) >= {"B1", "B2"}
+    # Métriques pour DVC et la porte de sécurité : JSON standard (pas de NaN).
+    dumped = json.dumps(metrics_json(results), allow_nan=False)
+    assert f'"{results.best}+GF"' in dumped
     text = report(results)
     assert (
         "Étape 7 terminée" in text

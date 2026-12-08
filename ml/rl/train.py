@@ -14,6 +14,7 @@ mlruns/. LinUCB et DQN sont exportés (ml/rl/export.py) et enregistrés dans le 
 """
 
 import argparse
+import json
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -44,6 +45,7 @@ from ml.rl.cache import read_jsonl
 from ml.rl.reward import RewardParams
 
 REPORT = config.ROOT / "docs" / "evaluation" / "etape7_rl.md"
+METRICS = config.ROOT / "ml" / "rl_metrics.json"  # lu par ml.rl.gate et dvc metrics
 MLRUNS = registry.MLRUNS
 EXPERIMENT = "kidai-rl-etape7"
 REFERENCES = (*CONSTANTS, "B1", "B2")
@@ -311,6 +313,23 @@ def report(results: Results) -> str:
     return "\n".join(lines)
 
 
+def metrics_json(results: Results) -> dict[str, Any]:
+    """Métriques de validation de chaque politique (DVC metrics, porte de sécurité)."""
+
+    def clean(v: float) -> float | None:
+        return None if v != v else round(v, 5)  # nan → null (JSON standard)
+
+    return {
+        "best": results.best,
+        "done": results.verdict.done,
+        "n_train": results.n_train,
+        "n_val": results.n_val,
+        "policies": {
+            name: {k: clean(v) for k, v in m.flat().items()} for name, m in results.val.items()
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-mlflow", action="store_true")
@@ -321,6 +340,9 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  (console Windows)
     results = run(load(), config.params())
     REPORT.write_text(report(results), encoding="utf-8")
+    METRICS.write_text(
+        json.dumps(metrics_json(results), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     print(report(results))
     if not args.no_mlflow:
         run_id = log_mlflow(results, REPORT, promote_best=not args.no_promote)

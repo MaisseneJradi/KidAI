@@ -65,5 +65,13 @@ class Settings(BaseSettings):
     policy_alias: str = "production"
     policy_refresh_s: float = 30.0
 
+    # Dérive sur 7 jours (étape 11) : recalcul toutes les drift_interval_s secondes (0 : jamais).
+    drift_interval_s: float = 900.0
+    drift_min_messages: int = 30
+
+    # Journaux app.* envoyés à Loki (scripts\monitoring.ps1 le lance sur :3100). Vide : non.
+    loki_url: str = ""
+    log_level: str = "INFO"
+
 
 settings = Settings()

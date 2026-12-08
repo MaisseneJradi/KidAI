@@ -48,8 +48,18 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
   `localhost` (sous Windows : 2 s perdues par connexion, essai IPv6 d'abord). Gardien et bge-m3
   sur CPU, Kotty seul sur le GPU (`OLLAMA_NUM_GPU=99` dans le `.env` local), modèles gardés
   30 min (`OLLAMA_KEEP_ALIVE`). Mesuré : 25 s → 3,5-5 s par question.
-- **Monitoring sans Docker** : Prometheus et Grafana portables, téléchargés et lancés par
-  `scripts\monitoring.ps1` ; configuration et tableaux de bord dans `ops/`.
+- **Monitoring sans Docker** : Prometheus, Grafana et Loki portables, téléchargés et lancés par
+  `scripts\monitoring.ps1` ; configuration et tableaux de bord dans `ops/`. Pas de Promtail :
+  le backend pousse lui-même ses journaux `app.*` à Loki (app/core/logs.py, `LOKI_URL`),
+  jamais les journaux d'accès (identifiants dans les chemins).
+- **MLOps (étape 11)** : pas d'images Docker en CI. Porte de sécurité = job `safety-gate` de
+  GitHub Actions : rejoue l'entraînement sur le cache RL (LFS, 24 Mo seulement) et compare la
+  politique du chat (+ garde-fous) et le repli B2 à `ml/safety_baseline.json` **de la branche
+  cible** (ml/rl/gate.py) ; nouvelle référence après une promotion : `python -m ml.rl.gate
+  --write`. Taux de réponses sûres indépendant des poids de la récompense. Dérive : PSI sujets
+  et risque, 7 derniers jours contre les 7 d'avant (app/services/drift.py, jauge
+  `kidai_drift_psi`). « Faux blocages par âge » en production = estimation (BLOCK/ASK_ADULT
+  sur une question jugée sûre par le gardien : pas de label source).
 - **PostgreSQL 17** installé en local (service Windows `postgresql-x64-17`, port 5432),
   base `kidai`, utilisateur `kidai`. URL dans `.env` (`DATABASE_URL`).
 - **Pas de génération d'images pour l'instant** (étape 9 et section 13 mises de côté) : ni
@@ -82,7 +92,7 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
 Frontend : React 18 + Vite + TypeScript + Tailwind + Framer Motion + react-i18next (FR/AR RTL) + PWA
 Backend : Python 3.11, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17
 IA : Ollama (qwen3), Qwen3Guard (mode strict), ShieldGemma 2, FLUX.1-schnell/SD-Turbo, Qdrant + bge-m3
-RL : Gymnasium + Stable-Baselines3 (entraînement), numpy + mlflow-skinny (backend) ; MLOps : DVC, MLflow, GitLab CI, Prometheus, Grafana, Loki
+RL : Gymnasium + Stable-Baselines3 (entraînement), numpy + mlflow-skinny (backend) ; MLOps : DVC, MLflow, GitHub Actions, Prometheus, Grafana, Loki
 
 ## Commandes (Windows / PowerShell)
 - Installation après un clone : powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
@@ -95,7 +105,8 @@ RL : Gymnasium + Stable-Baselines3 (entraînement), numpy + mlflow-skinny (backe
 - Démo des 5 actions, vrais modèles (rapport docs/evaluation/etape5_actions.md) : cd backend ; .\.venv\Scripts\python -m scripts.demo_actions
 - Évaluation RAG (recall@4, 50 questions, rapport docs/evaluation/etape6_rag.md ; backend arrêté) : cd backend ; .\.venv\Scripts\python -m scripts.eval_rag
 - Tests frontend : cd frontend ; npm test ; npm run test:e2e
-- Monitoring : powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1 [-ApiPort 8010]   (Prometheus :9090, Grafana :3000 ; métriques API sur /metrics)
+- Monitoring : powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1 [-ApiPort 8010]   (Prometheus :9090, Grafana :3000, Loki :3100 ; métriques API sur /metrics ; tableaux de bord « API » et « Sécurité et politique »)
+- Porte de sécurité (étape 11) : .\.venv\Scripts\python -m ml.rl.train --no-mlflow ; .\.venv\Scripts\python -m ml.rl.gate (ou dvc repro rl_gate) ; dérive : cd backend ; .\.venv\Scripts\python -m scripts.drift
 - Frontend en mode démo (MSW, sans backend) par défaut ; VITE_USE_MOCKS=false pour l'API réelle
 - RAG CNP (venv racine .venv) : .\.venv\Scripts\python -m rag.ingest ; tests : -m pytest rag\tests
 - Pipeline données/entraînement : .\.venv\Scripts\Activate.ps1 ; dvc repro (paramètres : params.yaml ; venv activé obligatoire, les étapes appellent « python »)

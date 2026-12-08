@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-  Lance le monitoring local de KidAI : Prometheus (:9090) et Grafana (:3000), sans Docker.
+  Lance le monitoring local de KidAI : Prometheus (:9090), Grafana (:3000) et Loki (:3100), sans Docker.
 
 .DESCRIPTION
   Au premier lancement, telecharge les versions portables officielles dans .tools\ (ignore par
   Git) et verifie leur empreinte SHA-256. Prometheus lit les metriques de l'API sur
-  http://localhost:8000/metrics ; Grafana affiche le tableau de bord ops\grafana\dashboards.
-  Les deux n'ecoutent que sur 127.0.0.1. Fermer leurs fenetres pour les arreter.
+  http://localhost:8000/metrics ; Loki recoit les journaux de l'API (LOKI_URL dans .env) ;
+  Grafana affiche les tableaux de bord ops\grafana\dashboards (API, Securite et politique).
+  Tous n'ecoutent que sur 127.0.0.1. Fermer leurs fenetres pour les arreter.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1
@@ -37,12 +38,24 @@ $Packages = @(
         Name   = "grafana"
         Url    = "https://dl.grafana.com/oss/release/grafana-12.1.0.windows-amd64.zip"
         Sha256 = "507ca9e04233a3853f9e31a2a89ffa627803db7be470e629f48bc93f0056dcde"
+    },
+    @{
+        Name   = "loki"
+        Url    = "https://github.com/grafana/loki/releases/download/v3.7.11/loki-windows-amd64.exe.zip"
+        Sha256 = "25614f6ac51ffc596a699a77a37ebf6a814587565ea23eb2d4c49e3b7a71efbb"
     }
 )
 
+# Dossier du programme : le sous-dossier de l'archive, ou le dossier lui-meme (Loki : un .exe seul).
+function Get-PackageHome($Dest) {
+    $sub = Get-ChildItem $Dest -Directory | Select-Object -First 1
+    if ($sub) { return $sub }
+    return Get-Item $Dest
+}
+
 function Install-Package($Package) {
     $dest = Join-Path $Tools $Package.Name
-    if (Test-Path (Join-Path $dest ".ok")) { return Get-ChildItem $dest -Directory | Select-Object -First 1 }
+    if (Test-Path (Join-Path $dest ".ok")) { return Get-PackageHome $dest }
 
     $zip = Join-Path $Tools ([IO.Path]::GetFileName($Package.Url))
     if (-not (Test-Path $zip)) {
@@ -63,7 +76,7 @@ function Install-Package($Package) {
     New-Item -ItemType File (Join-Path $dest ".ok") | Out-Null
     Remove-Item $zip
     Write-Host "    OK  $($Package.Name) installe dans $dest" -ForegroundColor Green
-    return Get-ChildItem $dest -Directory | Select-Object -First 1
+    return Get-PackageHome $dest
 }
 
 function Test-PortInUse([int]$Port) {
@@ -76,9 +89,10 @@ function Test-PortInUse([int]$Port) {
 New-Item -ItemType Directory -Force $Tools | Out-Null
 $prometheusHome = (Install-Package $Packages[0]).FullName
 $grafanaHome = (Install-Package $Packages[1]).FullName
+$lokiHome = (Install-Package $Packages[2]).FullName
 if ($DownloadOnly) { exit 0 }
 
-foreach ($port in 9090, 3000) {
+foreach ($port in 9090, 3000, 3100) {
     if (Test-PortInUse $port) { throw "Le port $port est deja utilise (le monitoring tourne peut-etre deja)." }
 }
 if (-not (Test-PortInUse $ApiPort)) {
@@ -96,6 +110,15 @@ $promArgs = "--config.file='$promConfig' --storage.tsdb.path='$data\prometheus' 
 Start-Process powershell -WorkingDirectory $prometheusHome -ArgumentList @(
     "-NoExit", "-Command",
     "`$host.UI.RawUI.WindowTitle = 'KidAI Prometheus :9090'; & '$promExe' $promArgs"
+)
+
+# Loki : journaux de l'API (stockage dans .tools\data\loki, chemin injecte dans ops\loki\loki.yml).
+$env:KIDAI_LOKI_DATA = (Join-Path $data "loki") -replace "\\", "/"
+$lokiExe = Join-Path $lokiHome "loki-windows-amd64.exe"
+$lokiConfig = Join-Path $Ops "loki\loki.yml"
+Start-Process powershell -WorkingDirectory $lokiHome -ArgumentList @(
+    "-NoExit", "-Command",
+    "`$host.UI.RawUI.WindowTitle = 'KidAI Loki :3100'; & '$lokiExe' '-config.file=$lokiConfig' -config.expand-env=true"
 )
 
 # Configuration de Grafana par variables d'environnement (heritees par la fenetre lancee).
@@ -120,4 +143,5 @@ Start-Process powershell -WorkingDirectory $grafanaHome -ArgumentList @(
 )
 
 Write-Host "Prometheus : http://localhost:9090/targets  (la cible kidai-api doit etre UP)"
-Write-Host "Grafana    : http://localhost:3000  (tableau de bord KidAI - API : latence et trafic)"
+Write-Host "Grafana    : http://localhost:3000  (tableaux de bord KidAI - API, et KidAI - Securite et politique)"
+Write-Host "Loki       : http://localhost:3100/ready  (journaux de l'API si LOKI_URL=http://127.0.0.1:3100 dans .env)"

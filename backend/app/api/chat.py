@@ -6,9 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
 from app.api.deps import CurrentParent, DbSession, owned_child
+from app.core.age import age_band
 from app.core.config import settings
 from app.core.lang import Lang, reply_lang
-from app.core.metrics import DECISIONS
+from app.core.metrics import DECISIONS, MESSAGES
 from app.db.models import Alert, Child, DecisionLog, Message
 from app.schemas import Action, HistoryItem, MessageIn, MessageOut, OutputCheck, RagSource, Safety
 from app.services.llm import LLMReply, LLMUnavailableError, OllamaLLM, get_llm
@@ -240,6 +241,9 @@ def send_message(
         # F-P03 : le parent est prévenu, même si la réponse est le texte de repli.
         db.add(Alert(child_id=child.id, message=message, type="ASK_ADULT"))
     db.commit()
+    MESSAGES.labels(
+        outcome.action, verdict_in.level, outcome.output_check, age_band(child.age), lang
+    ).inc()
 
     return MessageOut(
         message_id=message.id,

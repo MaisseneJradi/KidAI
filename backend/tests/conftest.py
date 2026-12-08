@@ -5,6 +5,8 @@ from cryptography.fernet import Fernet
 # Secrets de test, définis avant l'import de l'application.
 os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
 os.environ["DATA_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
+# Pas de fil de dérive sur la vraie base pendant les tests (tests/test_drift.py le teste).
+os.environ["DRIFT_INTERVAL_S"] = "0"
 
 from collections.abc import Iterator  # noqa: E402
 

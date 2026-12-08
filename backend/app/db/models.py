@@ -1,4 +1,5 @@
-from datetime import UTC, date, datetime
+import threading
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -25,6 +26,20 @@ JSON_B = JSON().with_variant(JSONB(), "postgresql")
 
 def _new_id() -> str:
     return uuid4().hex
+
+
+_clock_lock = threading.Lock()
+_last_time = datetime.min.replace(tzinfo=UTC)
+
+
+def _increasing_now() -> datetime:
+    """Heure strictement croissante dans le processus : sous Windows, l'horloge de Python 3.11
+    n'avance que toutes les ~15 ms, et deux questions pourraient avoir la même heure."""
+    global _last_time
+    with _clock_lock:
+        now = datetime.now(UTC)
+        _last_time = now if now > _last_time else _last_time + timedelta(microseconds=1)
+        return _last_time
 
 
 class Base(DeclarativeBase):
@@ -98,11 +113,11 @@ class Message(Base):
     policy_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # Sujet pour le résumé parent (F-P04) : app/services/topics.py.
     topic: Mapped[str] = mapped_column(String(16), default="autre")
-    # Heure Python à la microseconde : l'ordre de l'historique tient même pour deux questions
-    # dans la même seconde (CURRENT_TIMESTAMP de SQLite est à la seconde).
+    # Heure Python strictement croissante : l'ordre de l'historique tient même pour deux
+    # questions rapprochées (CURRENT_TIMESTAMP de SQLite est à la seconde).
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(UTC),
+        default=_increasing_now,
         server_default=func.now(),
         index=True,
     )
