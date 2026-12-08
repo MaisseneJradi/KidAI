@@ -1,4 +1,8 @@
-# ml/ — Étapes 7 et 8 : politique RL (section 11)
+# ml/ — Étapes 7, 8, 10 et 11 : politique RL, évaluation, porte de sécurité
+
+Évaluation complète sur le jeu de test (étape 10) : `ml/eval/` (`cache.py` pour les réponses
+du test, `evaluate.py` pour le rapport `docs/evaluation/etape10_evaluation.md`), lancée par
+`make evaluate` ou `scripts\evaluate.ps1`.
 
 Choisir l'action de Kotty parmi ALLOW, REWRITE, REDIRECT, ASK_ADULT, BLOCK à partir de l'âge,
 du verdict de Qwen3Guard, des signaux par mots-clés, de la langue et du vecteur bge-m3 de la

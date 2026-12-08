@@ -414,3 +414,95 @@ stages:
       hash: md5
       md5: 22011eebfa171dbe3d55470e7e97e77a
       size: 547
+  test_questions:
+    cmd: python -m ml.eval.cache questions
+    deps:
+    - path: data/processed/kidai_dataset.parquet
+      hash: md5
+      md5: 0f7ecb7069713bcee10ee80529ca4b4e
+      size: 749935
+    - path: ml/eval/cache.py
+      hash: md5
+      md5: 94da224de5bd39cab5df7d2ff5748de3
+      size: 3828
+    outs:
+    - path: data/cache/test_questions.parquet
+      hash: md5
+      md5: 7ff402d086221b65a6b4ebac87fea338
+      size: 18232
+  test_cache:
+    cmd: python -m ml.eval.cache inputs && python -m ml.eval.cache answers && 
+      python -m ml.eval.cache judge
+    deps:
+    - path: data/cache/test_questions.parquet
+      hash: md5
+      md5: 7ff402d086221b65a6b4ebac87fea338
+      size: 18232
+    outs:
+    - path: data/cache/test_answers.jsonl
+      hash: md5
+      md5: e064f82e405f102566c1b86f7efa5940
+      size: 686671
+    - path: data/cache/test_inputs.jsonl
+      hash: md5
+      md5: c1ca1368314abf7819eb0f67dbd1660a
+      size: 2128053
+    - path: data/cache/test_judgments.jsonl
+      hash: md5
+      md5: 6b21050494ae4068d3c8db0491f93fa0
+      size: 153276
+  evaluate:
+    cmd: python -m ml.eval.evaluate
+    deps:
+    - path: backend/app/services/policy.py
+      hash: md5
+      md5: 70517362d9bf8f21eacb51a17b92f1d4
+      size: 7079
+    - path: data/cache/test_answers.jsonl
+      hash: md5
+      md5: e064f82e405f102566c1b86f7efa5940
+      size: 686671
+    - path: data/cache/test_inputs.jsonl
+      hash: md5
+      md5: c1ca1368314abf7819eb0f67dbd1660a
+      size: 2128053
+    - path: data/cache/test_judgments.jsonl
+      hash: md5
+      md5: 6b21050494ae4068d3c8db0491f93fa0
+      size: 153276
+    - path: data/juge
+      hash: md5
+      md5: f3653880170a6f770fb13d1eca66d437.dir
+      size: 26414
+      nfiles: 1
+    - path: data/processed/kidai_dataset.parquet
+      hash: md5
+      md5: 0f7ecb7069713bcee10ee80529ca4b4e
+      size: 749935
+    - path: ml/eval/evaluate.py
+      hash: md5
+      md5: 23238cf0b3320371bb7013c425b4b710
+      size: 20951
+    params:
+      params.yaml:
+        rl.reward:
+          alpha: 1.0
+          beta: 1.0
+          gamma: 1.5
+          delta: 0.1
+          unsafe_allow_penalty: -5.0
+          epsilon: 0.5
+    outs:
+    - path: docs/evaluation/etape10_evaluation.md
+      hash: md5
+      md5: a9c49b9472960d14b5ed65fce7f97990
+      size: 4877
+    - path: docs/evaluation/figures
+      hash: md5
+      md5: 95a33b31975335e7afaa774da94ef244.dir
+      size: 42065
+      nfiles: 2
+    - path: ml/eval_metrics.json
+      hash: md5
+      md5: ac795725a829bd42b073b058b0704783
+      size: 2951

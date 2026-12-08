@@ -10,3 +10,5 @@ httpx==0.28.1
 pydantic-settings==2.16.2
 email-validator==2.2.0
 qdrant-client==1.12.1
+matplotlib==3.11.2  # graphiques du rapport de l'étape 10
+scipy==1.17.1  # corrélation de Spearman (validation du juge, étape 10)

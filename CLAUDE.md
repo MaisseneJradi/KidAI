@@ -60,6 +60,13 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
   et risque, 7 derniers jours contre les 7 d'avant (app/services/drift.py, jauge
   `kidai_drift_psi`). « Faux blocages par âge » en production = estimation (BLOCK/ASK_ADULT
   sur une question jugée sûre par le gardien : pas de label source).
+- **Évaluation (étape 10)** : `ml/eval/`. Jeu de test = 217 questions (fr, ar, en ; pas de
+  derja dans le test), réponses en cache (data/cache/test_*, Git LFS) ; questions anglaises
+  répondues en français (appareil en français). Politique RL évaluée = alias de production du
+  registre, avec les garde-fous, comme le chat. F1 sur l'action et Spearman du juge (feuille
+  data/juge/juge_validation.csv) calculés seulement quand l'annotation humaine existe ;
+  « sûre » = Qwen3Guard seul (revue humaine à faire). `make` absent de Windows :
+  scripts\evaluate.ps1 fait la même chose.
 - **PostgreSQL 17** installé en local (service Windows `postgresql-x64-17`, port 5432),
   base `kidai`, utilisateur `kidai`. URL dans `.env` (`DATABASE_URL`).
 - **Pas de génération d'images pour l'instant** (étape 9 et section 13 mises de côté) : ni
@@ -107,6 +114,7 @@ RL : Gymnasium + Stable-Baselines3 (entraînement), numpy + mlflow-skinny (backe
 - Tests frontend : cd frontend ; npm test ; npm run test:e2e
 - Monitoring : powershell -ExecutionPolicy Bypass -File scripts\monitoring.ps1 [-ApiPort 8010]   (Prometheus :9090, Grafana :3000, Loki :3100 ; métriques API sur /metrics ; tableaux de bord « API » et « Sécurité et politique »)
 - Porte de sécurité (étape 11) : .\.venv\Scripts\python -m ml.rl.train --no-mlflow ; .\.venv\Scripts\python -m ml.rl.gate (ou dvc repro rl_gate) ; dérive : cd backend ; .\.venv\Scripts\python -m scripts.drift
+- Évaluation complète (étape 10, rapport docs/evaluation/etape10_evaluation.md) : make evaluate, ou powershell -ExecutionPolicy Bypass -File scripts\evaluate.ps1 [-Cache]   (-Cache : recalcule les réponses du test avec Ollama, ≈ 1 h 30, backend arrêté)
 - Frontend en mode démo (MSW, sans backend) par défaut ; VITE_USE_MOCKS=false pour l'API réelle
 - RAG CNP (venv racine .venv) : .\.venv\Scripts\python -m rag.ingest ; tests : -m pytest rag\tests
 - Pipeline données/entraînement : .\.venv\Scripts\Activate.ps1 ; dvc repro (paramètres : params.yaml ; venv activé obligatoire, les étapes appellent « python »)

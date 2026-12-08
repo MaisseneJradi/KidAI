@@ -26,3 +26,5 @@ data/processed/cnp/** filter=lfs diff=lfs merge=lfs -text
 *.woff2 binary
 # Cache RL de l'étape 7 (≈ 13 h de calcul, 24 Mo, vecteurs bge-m3) : dans Git LFS aussi.
 data/cache/rl_* filter=lfs diff=lfs merge=lfs -text
+# Cache du jeu de test de l'étape 10 (réponses de Kotty et notes du juge) : dans Git LFS aussi.
+data/cache/test_* filter=lfs diff=lfs merge=lfs -text

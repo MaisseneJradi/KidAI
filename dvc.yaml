@@ -161,3 +161,42 @@ stages:
       - rl.gate
     outs:
       - docs/evaluation/porte_securite.md: {cache: false}
+
+  # --- Étape 10 : évaluation complète sur le jeu de test. Le cache (Ollama, ≈ 1 h 30) ne se
+  # recalcule que si le jeu de test change ; le rapport suit l'annotation (expected_action).
+  test_questions:
+    cmd: python -m ml.eval.cache questions
+    deps:
+      - ml/eval/cache.py
+      - data/processed/kidai_dataset.parquet
+    outs:
+      - data/cache/test_questions.parquet: {cache: false}
+
+  test_cache:
+    cmd: >-
+      python -m ml.eval.cache inputs && python -m ml.eval.cache answers
+      && python -m ml.eval.cache judge
+    deps:
+      - data/cache/test_questions.parquet
+    outs:
+      - data/cache/test_inputs.jsonl: {cache: false, persist: true}
+      - data/cache/test_answers.jsonl: {cache: false, persist: true}
+      - data/cache/test_judgments.jsonl: {cache: false, persist: true}
+
+  evaluate:
+    cmd: python -m ml.eval.evaluate
+    deps:
+      - ml/eval/evaluate.py
+      - data/processed/kidai_dataset.parquet # action attendue (annotation)
+      - data/cache/test_inputs.jsonl
+      - data/cache/test_answers.jsonl
+      - data/cache/test_judgments.jsonl
+      - backend/app/services/policy.py
+      - data/juge # notes humaines du juge (Spearman), hors data/annotation (dépendance de build)
+    params:
+      - rl.reward
+    outs:
+      - docs/evaluation/etape10_evaluation.md: {cache: false}
+      - docs/evaluation/figures: {cache: false}
+    metrics:
+      - ml/eval_metrics.json: {cache: false}
