@@ -126,7 +126,7 @@ class Message(Base):
 
 
 class Alert(Base):
-    """Alerte au parent quand Kotty choisit ASK_ADULT (F-P03, section 15)."""
+    """Alerte au parent quand Kotty choisit ASK_ADULT (F-P03, section 15) ou BLOCK."""
 
     __tablename__ = "alerts"
 

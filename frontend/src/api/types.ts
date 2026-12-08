@@ -94,7 +94,8 @@ export interface Alert {
   id: string;
   child_id: string;
   message_id: string;
-  type: "ASK_ADULT";
+  /** ASK_ADULT : l'enfant a besoin d'un adulte ; BLOCK : question dangereuse refusée. */
+  type: "ASK_ADULT" | "BLOCK";
   question: string;
   seen: boolean;
   created_at: string;

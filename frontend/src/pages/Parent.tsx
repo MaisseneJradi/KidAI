@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   useAlerts,
+  useMarkAlertsSeen,
   useChildren,
   useDeleteChild,
   useDeleteChildData,
@@ -410,7 +411,17 @@ function Dashboard() {
   const lock = useAppStore((s) => s.setParentUnlocked);
   const logout = useAppStore((s) => s.logout);
   const { data: children = [] } = useChildren();
-  const { data: alerts = [] } = useAlerts(true);
+  const { data: alerts = [], isSuccess: alertsLoaded } = useAlerts(true);
+  const { mutate: markSeen } = useMarkAlertsSeen();
+  // Alertes nouvelles à l'ouverture : gardées pour l'étiquette « Nouvelle », puis marquées vues
+  // (le badge du lien vers l'espace parent disparaît).
+  const [fresh, setFresh] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!alertsLoaded || fresh !== null) return;
+    const unseen = new Set(alerts.filter((a) => !a.seen).map((a) => a.id));
+    setFresh(unseen);
+    if (unseen.size > 0) markSeen();
+  }, [alertsLoaded, alerts, fresh, markSeen]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = children.find((c) => c.id === selectedId) ?? children[0];
   const nameOf = (id: string) => children.find((c) => c.id === id)?.first_name ?? "";
@@ -437,8 +448,16 @@ function Dashboard() {
         <ul className="mt-3 flex flex-col gap-2">
           {alerts.map((a) => (
             <li key={a.id} className="rounded-2xl border-2 border-corail bg-creme p-3">
-              <span aria-hidden="true">🔔 </span>
-              {t("parent.alertText", { name: nameOf(a.child_id), question: a.question })}
+              <span aria-hidden="true">{a.type === "BLOCK" ? "⛔ " : "🔔 "}</span>
+              {fresh?.has(a.id) && (
+                <span className="me-2 rounded-full bg-red-600 px-2 text-sm font-bold text-white">
+                  {t("parent.newAlert")}
+                </span>
+              )}
+              {t(a.type === "BLOCK" ? "parent.alertTextBlock" : "parent.alertText", {
+                name: nameOf(a.child_id),
+                question: a.question,
+              })}
             </li>
           ))}
         </ul>

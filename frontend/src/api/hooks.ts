@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "../store/useAppStore";
 import { api } from "./client";
-import type { ChildInput, FeedbackInput, Lang } from "./types";
+import type { Alert, ChildInput, FeedbackInput, Lang } from "./types";
 
 export const keys = {
   children: ["children"] as const,
@@ -86,6 +86,29 @@ export function useVerifyPin() {
 
 export function useAlerts(enabled: boolean) {
   return useQuery({ queryKey: keys.alerts, queryFn: api.alerts, enabled });
+}
+
+/** Nombre d'alertes pas encore vues (badge du lien vers l'espace parent), relu toutes les 30 s.
+ * Seulement un nombre : la question de l'enfant n'est jamais montrée hors de l'espace parent. */
+export function useNewAlertsCount() {
+  const signedIn = useAppStore((s) => s.token !== null);
+  const { data = 0 } = useQuery({
+    queryKey: keys.alerts,
+    queryFn: api.alerts,
+    enabled: signedIn,
+    refetchInterval: 30_000,
+    select: (alerts) => alerts.filter((a) => !a.seen).length,
+  });
+  return data;
+}
+
+export function useMarkAlertsSeen() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.markAlertsSeen,
+    onSuccess: () =>
+      qc.setQueryData<Alert[]>(keys.alerts, (old) => old?.map((a) => ({ ...a, seen: true }))),
+  });
 }
 
 export function useSummary(childId: string | null) {

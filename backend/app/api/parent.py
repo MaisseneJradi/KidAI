@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Response, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import CurrentParent, DbSession, owned_child
@@ -13,7 +13,8 @@ router = APIRouter(prefix="/api/parent", tags=["parent"])
 
 @router.get("/alerts")
 def list_alerts(parent: CurrentParent, db: DbSession) -> list[AlertOut]:
-    """Alertes ASK_ADULT de tous les enfants du parent connecté, les plus récentes d'abord."""
+    """Alertes (ASK_ADULT, BLOCK) de tous les enfants du parent connecté, les plus récentes
+    d'abord."""
     alerts = db.scalars(
         select(Alert)
         .join(Child, Alert.child_id == Child.id)
@@ -26,13 +27,25 @@ def list_alerts(parent: CurrentParent, db: DbSession) -> list[AlertOut]:
             id=a.id,
             child_id=a.child_id,
             message_id=a.message_id,
-            type="ASK_ADULT",
+            type=a.type,  # type: ignore[arg-type]
             question=a.message.question,
             seen=a.seen,
             created_at=a.created_at,
         )
         for a in alerts
     ]
+
+
+@router.post("/alerts/seen", status_code=status.HTTP_204_NO_CONTENT)
+def mark_alerts_seen(parent: CurrentParent, db: DbSession) -> Response:
+    """Marque comme vues toutes les alertes du parent (ouverture de l'espace parent) : le badge
+    « nouvelles alertes » disparaît. Ajout au contrat de la section 14."""
+    children = select(Child.id).where(Child.parent_id == parent.id)
+    db.execute(
+        update(Alert).where(Alert.child_id.in_(children), Alert.seen.is_(False)).values(seen=True)
+    )
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/summary/{child_id}")

@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import type { Lang } from "../api/types";
 import { Card } from "../components/Card";
+import { ParentLink } from "../components/ParentLink";
 import { useAppStore, type ThemeChoice } from "../store/useAppStore";
 
 const LANGS: Lang[] = ["fr", "ar"];
@@ -73,13 +73,10 @@ export default function Reglages() {
         </div>
       </Card>
 
-      <Link
-        to="/parent"
+      <ParentLink
+        label={t("settings.parent")}
         className="flex min-h-12 items-center gap-2 self-start rounded-full px-2 font-semibold underline-offset-4 hover:underline"
-      >
-        <span aria-hidden="true">🔐</span>
-        {t("settings.parent")}
-      </Link>
+      />
     </div>
   );
 }

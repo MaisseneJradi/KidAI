@@ -240,6 +240,10 @@ def send_message(
     if outcome.action == "ASK_ADULT":
         # F-P03 : le parent est prévenu, même si la réponse est le texte de repli.
         db.add(Alert(child_id=child.id, message=message, type="ASK_ADULT"))
+    elif outcome.action == "BLOCK" and decision.action == "BLOCK":
+        # BLOCK choisi sur la question ; pas d'alerte quand seul le contrôle de sortie a refusé
+        # la réponse de Kotty (l'enfant n'a rien demandé de dangereux).
+        db.add(Alert(child_id=child.id, message=message, type="BLOCK"))
     db.commit()
     MESSAGES.labels(
         outcome.action, verdict_in.level, outcome.output_check, age_band(child.age), lang

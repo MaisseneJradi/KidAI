@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useChildren } from "../api/hooks";
 import { Avatar } from "../components/Avatar";
 import { Kotty } from "../components/Kotty";
+import { ParentLink } from "../components/ParentLink";
 import { useAppStore } from "../store/useAppStore";
 
 export default function Accueil() {
@@ -48,13 +49,10 @@ export default function Accueil() {
         ))}
       </ul>
 
-      <Link
-        to="/parent"
+      <ParentLink
+        label={t("home.parent")}
         className="mt-auto flex min-h-12 items-center gap-2 rounded-full px-4 font-semibold underline-offset-4 hover:underline"
-      >
-        <span aria-hidden="true">🔐</span>
-        {t("home.parent")}
-      </Link>
+      />
     </main>
   );
 }

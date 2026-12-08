@@ -135,12 +135,13 @@ class MessageOut(BaseModel):
 
 
 class AlertOut(BaseModel):
-    """Alerte ASK_ADULT montrée au parent (contrat de GET /api/parent/alerts)."""
+    """Alerte montrée au parent (contrat de GET /api/parent/alerts) : ASK_ADULT, ou BLOCK
+    choisi sur la question."""
 
     id: str
     child_id: str
     message_id: str
-    type: Literal["ASK_ADULT"]
+    type: Literal["ASK_ADULT", "BLOCK"]
     question: str
     seen: bool
     created_at: datetime

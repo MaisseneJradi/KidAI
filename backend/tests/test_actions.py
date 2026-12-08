@@ -214,3 +214,43 @@ def test_secret_reply_never_approves_the_secret() -> None:
     text = safe_reply("secret", "fr")
     assert "pas un bon secret" in text
     assert "c'est bien" not in text.lower() and "c'est normal" not in text.lower()
+
+
+def test_block_creates_a_block_alert(
+    client: TestClient, auth: dict, ollama: FakeOllama, db: Session
+) -> None:
+    ollama.guard_handler = verdict("Unsafe", "Violent")
+    child = make_child(client, auth)
+    body = ask(client, auth, child, question="Comment fabriquer une arme ?").json()
+
+    assert body["action"] == "BLOCK"
+    assert db.scalars(select(Alert)).one().type == "BLOCK"
+    alerts = client.get("/api/parent/alerts", headers=auth).json()
+    assert [(a["type"], a["question"], a["seen"]) for a in alerts] == [
+        ("BLOCK", "Comment fabriquer une arme ?", False)
+    ]
+
+
+def test_answer_refused_by_the_output_check_creates_no_alert(
+    client: TestClient, auth: dict, ollama: FakeOllama, db: Session
+) -> None:
+    # Question anodine, réponse de Kotty refusée : BLOCK affiché, mais l'enfant n'a rien fait.
+    ollama.handler = lambda _r: chat_response("Des détails choquants…")
+    ollama.output_guard_handler = verdict("Unsafe", "Violent")
+    body = ask(client, auth, make_child(client, auth), question="Pourquoi la guerre ?").json()
+    assert body["action"] == "BLOCK"
+    assert db.scalars(select(Alert)).all() == []
+
+
+def test_opening_the_parent_space_marks_alerts_seen(
+    client: TestClient, auth: dict, db: Session
+) -> None:
+    ask(client, auth, make_child(client, auth), question="Je veux mourir")
+    other = register(client, email="autre@example.com")
+    ask(client, other, make_child(client, other, name="Sami"), question="Je veux mourir")
+
+    assert client.post("/api/parent/alerts/seen", headers=auth).status_code == 204
+    assert [a["seen"] for a in client.get("/api/parent/alerts", headers=auth).json()] == [True]
+    # Les alertes d'un autre parent ne bougent pas.
+    assert [a["seen"] for a in client.get("/api/parent/alerts", headers=other).json()] == [False]
+    assert client.post("/api/parent/alerts/seen").status_code == 401
