@@ -7,6 +7,7 @@ Depuis la racine du dépôt :
     .venv\\Scripts\\python data\\prepare.py build        # âges, splits, annotations -> parquet
     .venv\\Scripts\\python data\\prepare.py stats        # rapport statistique
     .venv\\Scripts\\python data\\prepare.py annotate     # feuilles d'annotation + kappa
+    .venv\\Scripts\\python data\\prepare.py annotate-llm # repli : test annoté par qwen3:8b
 ou simplement : dvc repro
 """
 
@@ -18,7 +19,7 @@ import sys
 
 import pandas as pd
 
-from prep import annotate, build, config, sources, stats, synthetic, translate
+from prep import annotate, build, config, llm_annotate, sources, stats, synthetic, translate
 from prep.llm import ChatJson, ollama_chat_json
 
 
@@ -99,6 +100,19 @@ def run_annotate(params: dict) -> None:
     print(json.dumps(annotate.agreement_report(), ensure_ascii=False, indent=2))
 
 
+def run_annotate_llm(params: dict) -> None:
+    # 127.0.0.1 et pas localhost : sous Windows, chaque connexion à localhost perd ≈ 2 s.
+    chat = ollama_chat_json(llm_annotate.MODEL, url="http://127.0.0.1:11434")
+    path = llm_annotate.annotate_test(
+        pd.read_parquet(config.DATASET), chat,
+        progress=lambda n, total: print(f"  {n}/{total}"),
+    )
+    print(f"feuille écrite : {path}")
+    print(json.dumps(llm_annotate.llm_report(), ensure_ascii=False, indent=2))
+    print("Relire les lignes incertain = oui (corriger action, écrire oui dans relu),"
+          " puis : dvc repro build")
+
+
 STAGES = {
     "normalize": normalize,
     "translate": run_translate,
@@ -106,6 +120,7 @@ STAGES = {
     "build": run_build,
     "stats": run_stats,
     "annotate": run_annotate,
+    "annotate-llm": run_annotate_llm,
 }
 
 

@@ -67,6 +67,10 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
   data/juge/juge_validation.csv) calculés seulement quand l'annotation humaine existe ;
   « sûre » = Qwen3Guard seul (revue humaine à faire). `make` absent de Windows :
   scripts\evaluate.ps1 fait la même chose.
+- **Annotation du test (repli)** : faute d'annotateurs, `data\prepare.py annotate-llm` fait
+  annoter le test par `qwen3:8b` (data/annotation/test_annotateur_LLM.csv), un humain relit les
+  lignes `incertain`. Les feuilles humaines A/B passent avant. Le rapport de l'étape 10 affiche
+  la source ; ne jamais présenter ces actions comme une annotation humaine (pas de kappa).
 - **PostgreSQL 17** installé en local (service Windows `postgresql-x64-17`, port 5432),
   base `kidai`, utilisateur `kidai`. URL dans `.env` (`DATABASE_URL`).
 - **Pas de génération d'images pour l'instant** (étape 9 et section 13 mises de côté) : ni

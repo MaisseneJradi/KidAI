@@ -35,6 +35,7 @@ from app.core.age import age_band  # noqa: E402
 REPORT = config.ROOT / "docs" / "evaluation" / "etape10_evaluation.md"
 FIGURES = config.ROOT / "docs" / "evaluation" / "figures"
 METRICS = config.ROOT / "ml" / "eval_metrics.json"
+ANNOTATION = config.ROOT / "data" / "annotation"
 JUDGE_SHEET = config.ROOT / "data" / "juge" / "juge_validation.csv"
 BANDS = {"small": "6–8 ans", "middle": "9–11 ans", "teen": "12–14 ans"}
 LANGS = {"fr": "français", "ar": "arabe", "en": "anglais"}
@@ -167,6 +168,36 @@ class Results:
     by_lang: dict[str, dict[str, Metrics]]
     danger: pd.DataFrame
     judge: dict[str, Any]
+    annotation: dict[str, int] | None = None
+
+
+def _filled(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        return pd.DataFrame(columns=["id", "action"])
+    df = pd.read_csv(
+        path, dtype=str, keep_default_na=False, encoding="utf-8-sig", sep=None, engine="python"
+    )
+    return df[df["action"].str.strip().ne("")]
+
+
+def annotation_sources(n_annotated: int, folder: Path = ANNOTATION) -> dict[str, int]:
+    """Part des actions attendues venant des humains (A et B) et du LLM (repli, prep.llm_annotate)."""
+    a = set(_filled(folder / "test_annotateur_A.csv")["id"])
+    b = set(_filled(folder / "test_annotateur_B.csv")["id"])
+    llm = _filled(folder / "test_annotateur_LLM.csv")
+    human = min(len(a & b), n_annotated)
+    flag = {"oui", "o", "yes", "1"}
+    reviewed = llm["relu"].str.strip().str.lower().isin(flag) if "relu" in llm else None
+    return {
+        "humain": human,
+        "llm": n_annotated - human,
+        "llm_relues": int(reviewed.sum()) if reviewed is not None else 0,
+        "llm_incertaines": (
+            int(llm["incertain"].str.strip().str.lower().eq("oui").sum())
+            if "incertain" in llm
+            else 0
+        ),
+    }
 
 
 def run(ts: TestSet, p: RewardParams, rl_actions: np.ndarray, version: str) -> Results:
@@ -192,6 +223,7 @@ def run(ts: TestSet, p: RewardParams, rl_actions: np.ndarray, version: str) -> R
         p90={k: p90_latency(ts, a) for k, a in actions.items()},
         f1=f1,
         n_annotated=n_annotated,
+        annotation=annotation_sources(n_annotated),
         by_band={
             b: {k: sliced(ts, a, p, bands == b) for k, a in actions.items()}
             for b in BANDS
@@ -327,6 +359,18 @@ def figures(results: Results, folder: Path = FIGURES) -> list[str]:
     return out
 
 
+def annotation_note(src: dict[str, int] | None) -> str:
+    if not src or not src["llm"]:
+        return ""
+    return (
+        f" **Dont {src['llm']} annotées par un LLM local** (`qwen3:8b`, `prepare.py annotate-llm`)"
+        f" et {src['humain']} par deux humains ; {src['llm_incertaines']} lignes LLM incertaines,"
+        f" {src['llm_relues']} relues par un humain. Le F1 mesure donc surtout l'accord avec ce"
+        " modèle (même famille que Kotty et que le juge) : il est probablement optimiste. Pas de"
+        " kappa humain."
+    )
+
+
 def report(results: Results, figs: list[str]) -> str:
     o, rl, b1, b2 = (
         results.overall,
@@ -388,7 +432,8 @@ def report(results: Results, figs: list[str]) -> str:
             " `make evaluate`)."
             if pending
             else ""
-        ),
+        )
+        + annotation_note(results.annotation),
         "",
         "## Critères d'acceptation (section 17), politique RL",
         "",
@@ -502,6 +547,7 @@ def metrics_json(results: Results) -> dict[str, Any]:
         "n": results.n,
         "policy_version": results.policy_version,
         "n_annotated": results.n_annotated,
+        "annotation_sources": results.annotation,
         "policies": {
             k: {
                 **{n: clean(round(v, 5)) for n, v in m.flat().items()},

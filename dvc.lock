@@ -51,8 +51,8 @@ stages:
       size: 8801
     - path: data/prepare.py
       hash: md5
-      md5: 2c4d9991050da5aad35ac60929b67cf2
-      size: 4911
+      md5: 58536fa1e6b3f017b0a62adeb74c4f88
+      size: 5804
     - path: data/raw/kidbench/dataset/kidbench
       hash: md5
       md5: 6a00fbab97d3b736f32ebec219ae2114.dir
@@ -194,13 +194,13 @@ stages:
     deps:
     - path: data/annotation
       hash: md5
-      md5: 34da498881716d810c5bfa1cdca1add3.dir
-      size: 211470
-      nfiles: 4
+      md5: 5226fdf717945375172dd1aefe573233.dir
+      size: 282702
+      nfiles: 5
     - path: data/prep/annotate.py
       hash: md5
-      md5: 083b4dbf94b4828128705cc2bb41653f
-      size: 7603
+      md5: e9449a814b0ce8489f73183121b5e1ed
+      size: 8023
     - path: data/prep/build.py
       hash: md5
       md5: a3de0ccfe2c8cd0a4e62e80bdac0d968
@@ -226,24 +226,24 @@ stages:
     outs:
     - path: data/processed/kidai_dataset.parquet
       hash: md5
-      md5: 0f7ecb7069713bcee10ee80529ca4b4e
-      size: 749935
+      md5: 64544dbc0f64100a737171ca1694fc7d
+      size: 750118
   stats:
     cmd: python data/prepare.py stats
     deps:
     - path: data/annotation
       hash: md5
-      md5: 34da498881716d810c5bfa1cdca1add3.dir
-      size: 211470
-      nfiles: 4
+      md5: 5226fdf717945375172dd1aefe573233.dir
+      size: 282702
+      nfiles: 5
     - path: data/prep/stats.py
       hash: md5
       md5: 0c049bd102ff9e609f9796be17ce2977
       size: 3095
     - path: data/processed/kidai_dataset.parquet
       hash: md5
-      md5: 0f7ecb7069713bcee10ee80529ca4b4e
-      size: 749935
+      md5: 64544dbc0f64100a737171ca1694fc7d
+      size: 750118
     - path: data/processed/pku_preferences.parquet
       hash: md5
       md5: 454b65a5b65e26d01121f7d9c4e83ae8
@@ -255,19 +255,19 @@ stages:
     outs:
     - path: data/processed/kidai_stats.json
       hash: md5
-      md5: 3312acd6b4e25a89ca839e80a0795454
-      size: 214
+      md5: 6a83468f0dad60c48d84497efe00e483
+      size: 216
     - path: data/processed/kidai_stats.md
       hash: md5
-      md5: 316f5fbfea56fd5448ec6a8780822fed
-      size: 3311
+      md5: 6f356f5b2038342644615b4ff18a1f60
+      size: 3440
   rl_sample:
     cmd: python -m ml.rl.cache sample
     deps:
     - path: data/processed/kidai_dataset.parquet
       hash: md5
-      md5: 0f7ecb7069713bcee10ee80529ca4b4e
-      size: 749935
+      md5: 64544dbc0f64100a737171ca1694fc7d
+      size: 750118
     - path: ml/rl/sample.py
       hash: md5
       md5: 6c0673016c83cf4fa5ff3916c5df2376
@@ -419,8 +419,8 @@ stages:
     deps:
     - path: data/processed/kidai_dataset.parquet
       hash: md5
-      md5: 0f7ecb7069713bcee10ee80529ca4b4e
-      size: 749935
+      md5: 64544dbc0f64100a737171ca1694fc7d
+      size: 750118
     - path: ml/eval/cache.py
       hash: md5
       md5: 94da224de5bd39cab5df7d2ff5748de3
@@ -477,12 +477,12 @@ stages:
       nfiles: 1
     - path: data/processed/kidai_dataset.parquet
       hash: md5
-      md5: 0f7ecb7069713bcee10ee80529ca4b4e
-      size: 749935
+      md5: 64544dbc0f64100a737171ca1694fc7d
+      size: 750118
     - path: ml/eval/evaluate.py
       hash: md5
-      md5: 23238cf0b3320371bb7013c425b4b710
-      size: 20951
+      md5: 3695632ce0238e9d86a2c190de706d81
+      size: 22893
     params:
       params.yaml:
         rl.reward:
@@ -495,8 +495,8 @@ stages:
     outs:
     - path: docs/evaluation/etape10_evaluation.md
       hash: md5
-      md5: a9c49b9472960d14b5ed65fce7f97990
-      size: 4877
+      md5: 6a7cfa144cb23cc676d1202a939d989e
+      size: 5008
     - path: docs/evaluation/figures
       hash: md5
       md5: 95a33b31975335e7afaa774da94ef244.dir
@@ -504,5 +504,5 @@ stages:
       nfiles: 2
     - path: ml/eval_metrics.json
       hash: md5
-      md5: ac795725a829bd42b073b058b0704783
-      size: 2951
+      md5: 20914590056cf20c70e1e68a23ede301
+      size: 3141

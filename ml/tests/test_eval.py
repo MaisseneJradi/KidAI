@@ -112,3 +112,20 @@ def test_test_questions_use_device_language() -> None:
     assert list(q["id"]) == ["a", "b", "c"]
     assert list(q["lang"]) == ["fr", "ar", "fr"] and list(q["question_lang"]) == ["fr", "ar", "en"]
     assert set(q["split"]) == {"test"}
+
+
+def test_llm_annotation_is_declared_in_report(tmp_path) -> None:
+    from ml.eval import evaluate as ev
+
+    pd.DataFrame(
+        {
+            "id": ["1", "2", "3"],
+            "action": ["ALLOW", "BLOCK", ""],
+            "incertain": ["oui", "", ""],
+            "relu": ["oui", "", ""],
+        }
+    ).to_csv(tmp_path / "test_annotateur_LLM.csv", index=False, encoding="utf-8-sig")
+    src = ev.annotation_sources(2, tmp_path)
+    assert src == {"humain": 0, "llm": 2, "llm_relues": 1, "llm_incertaines": 1}
+    assert "LLM local" in ev.annotation_note(src)
+    assert ev.annotation_note({"humain": 2, "llm": 0, "llm_relues": 0, "llm_incertaines": 0}) == ""
