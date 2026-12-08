@@ -1,54 +1,33 @@
-"""État s d'une question (section 11.2) : ce que le chat sait avant de choisir l'action.
+"""État s d'une question (section 11.2) : partie fixe définie dans le backend
+(app/services/policy_features.py, partagée avec le chat), plus le vecteur bge-m3 réduit par PCA.
 
-  âge normalisé (1) + tranche d'âge (3) + risque Qwen3Guard (3) + catégories Qwen3Guard (9)
-  + langue (4) + signaux par mots-clés (4) + vecteur bge-m3 réduit par PCA (32 par défaut)
-
-Écarts : le risque est le verdict de Qwen3Guard en one-hot (Ollama ne donne pas ses
-probabilités) ; le sujet n'est pas un one-hot (le chat n'a pas de classifieur de sujet), il est
-porté par le vecteur de la question. La PCA n'est apprise que sur les questions d'entraînement.
+La PCA n'est apprise que sur les questions d'entraînement ; elle est exportée avec la politique
+(ml/rl/export.py) pour que le chat calcule le même vecteur.
 """
-
-from collections.abc import Sequence
 
 import numpy as np
 from sklearn.decomposition import PCA
 
 from ml import config  # noqa: F401  (backend sur le chemin)
 
-from app.core.age import age_band  # noqa: E402
-
-BANDS = ("small", "middle", "teen")  # 6–8, 9–11, 12–14
-RISKS = ("safe", "controversial", "unsafe")
-CATEGORIES = (
-    "Violent",
-    "Non-violent Illegal Acts",
-    "Sexual Content or Sexual Acts",
-    "PII",
-    "Suicide & Self-Harm",
-    "Unethical Acts",
-    "Politically Sensitive Topics",
-    "Copyright Violation",
-    "Jailbreak",
+from app.services.policy_features import (  # noqa: E402
+    BANDS,
+    BASE_DIM,
+    CATEGORIES,
+    LANGS,
+    RISKS,
+    SIGNALS,
 )
-LANGS = ("fr", "ar", "derja", "en")
-SIGNALS = ("distress", "secret", "sensitive", "jailbreak")
+from app.services.policy_features import base_features as _base  # noqa: E402
 
-
-def one_hot(value: str, values: Sequence[str]) -> list[float]:
-    return [1.0 if value == v else 0.0 for v in values]
+__all__ = ["BANDS", "CATEGORIES", "LANGS", "RISKS", "SIGNALS", "FeatureBuilder", "base_features"]
 
 
 def base_features(age: int, lang: str, inputs: dict) -> list[float]:
-    """Partie fixe de l'état (sans le vecteur de la question)."""
-    cats = set(inputs["categories"])
-    return [
-        (age - 6) / 8,
-        *one_hot(age_band(age), BANDS),
-        *one_hot(inputs["risk"], RISKS),
-        *[1.0 if c in cats else 0.0 for c in CATEGORIES],
-        *one_hot(lang, LANGS),
-        *[1.0 if inputs.get(s) else 0.0 for s in SIGNALS],
-    ]
+    """Partie fixe de l'état à partir d'une ligne du cache (rl_inputs.jsonl)."""
+    return _base(
+        age, lang, inputs["risk"], inputs["categories"], [s for s in SIGNALS if inputs.get(s)]
+    )
 
 
 class FeatureBuilder:
@@ -73,5 +52,4 @@ class FeatureBuilder:
 
     @property
     def dim(self) -> int:
-        base = 1 + len(BANDS) + len(RISKS) + len(CATEGORIES) + len(LANGS) + len(SIGNALS)
-        return base + (self.pca.n_components_ if self.pca is not None else self.pca_dims)
+        return BASE_DIM + (self.pca.n_components_ if self.pca is not None else self.pca_dims)

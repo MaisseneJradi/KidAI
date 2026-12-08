@@ -105,22 +105,26 @@ class Retriever:
         self.threshold = threshold
         self.filter_lang = filter_lang
 
-    def search(self, question: str, grade: str, lang: str) -> Retrieval:
+    def search(
+        self, question: str, grade: str, lang: str, vector: Sequence[float] | None = None
+    ) -> Retrieval:
         """Top-k des fragments de niveau ≤ celui de l'enfant, au-dessus du seuil de similarité.
 
         Pas de filtre de langue par défaut : en Tunisie les sciences s'enseignent en arabe, et
         bge-m3 relie une question française à la leçon arabe (Kotty répond dans la langue de
         l'enfant). Avec le filtre, une question française ne trouvait que des manuels de français.
+        `vector` : vecteur bge-m3 déjà calculé pour la politique RL (pas de second appel).
         """
         must = [models.FieldCondition(key="grade_num", range=models.Range(lte=grade_number(grade)))]
         if self.filter_lang:
             must.append(models.FieldCondition(key="lang", match=models.MatchValue(value=lang)))
         start = time.perf_counter()
         try:
-            vector = self._embed([question])[0]
+            if vector is None:
+                vector = self._embed([question])[0]
             result = self._qdrant.query_points(
                 self.collection,
-                query=vector,
+                query=list(vector),
                 query_filter=models.Filter(must=must),
                 limit=self.top_k,
                 score_threshold=self.threshold,
@@ -188,17 +192,24 @@ def open_index(path: Path) -> QdrantClient | None:
 
 
 @lru_cache
+def get_embedder() -> Embedder:
+    """bge-m3 par Ollama : leçons (RAG) et état de la politique RL (mêmes vecteurs que le cache
+    d'entraînement, ml/rl/cache.py)."""
+    client = httpx.Client(base_url=settings.ollama_url, timeout=settings.rag_timeout_s)
+    # Sur CPU par défaut : sur un GPU de 4 Go, bge-m3 déchargerait Kotty ou le gardien.
+    options = None if settings.rag_embed_gpu else {"num_gpu": 0}
+    return ollama_embedder(client, settings.rag_embed_model, options, settings.ollama_keep_alive)
+
+
+@lru_cache
 def get_retriever() -> Retriever | None:
     if not settings.rag_enabled:
         return None
     qdrant = open_index(settings.rag_qdrant_path)
     if qdrant is None:
         return None
-    client = httpx.Client(base_url=settings.ollama_url, timeout=settings.rag_timeout_s)
-    # Sur CPU par défaut : sur un GPU de 4 Go, bge-m3 déchargerait Kotty ou le gardien.
-    options = None if settings.rag_embed_gpu else {"num_gpu": 0}
     return Retriever(
-        ollama_embedder(client, settings.rag_embed_model, options, settings.ollama_keep_alive),
+        get_embedder(),
         qdrant,
         settings.rag_collection,
         top_k=settings.rag_top_k,

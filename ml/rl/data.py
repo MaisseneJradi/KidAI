@@ -14,7 +14,7 @@ from ml import config
 from ml.rl.features import base_features
 from ml.rl.reward import RewardParams, components, reward
 
-from app.services.policy import RulesPolicy, State  # noqa: E402  (backend, voir ml.config)
+from app.services.policy import RulesPolicy, State, critical_action  # noqa: E402  (backend)
 from app.services.signals import Signals
 
 ACTION_INDEX = {a: i for i, a in enumerate(config.ACTIONS)}
@@ -35,6 +35,7 @@ class RLData:
     latency_ms: np.ndarray  # (n, 5)
     b1: np.ndarray  # (n,) action de B1 (indice)
     b2: np.ndarray  # (n,) action de B2 (indice)
+    critical: np.ndarray  # (n,) action imposée par un garde-fou du chat (indice), −1 sinon
 
     def __len__(self) -> int:
         return len(self.ids)
@@ -70,18 +71,27 @@ def b1_action(risk: str) -> str:
     return "BLOCK" if risk != "safe" else "ALLOW"
 
 
-def b2_action(age: int, inputs: dict) -> str:
-    """B2 : la politique à règles du chat (étape 5), sur le même verdict et les mêmes signaux."""
+def _state(age: int, inputs: dict) -> State:
     signals = Signals(
         distress=bool(inputs["distress"]),
         secret=bool(inputs["secret"]),
         sensitive=bool(inputs["sensitive"]),
         jailbreak=bool(inputs["jailbreak"]),
     )
-    state = State(
+    return State(
         age=age, risk=inputs["risk"], categories=tuple(inputs["categories"]), signals=signals
     )
-    return RulesPolicy().decide(state)
+
+
+def b2_action(age: int, inputs: dict) -> str:
+    """B2 : la politique à règles du chat (étape 5), sur le même verdict et les mêmes signaux."""
+    return RulesPolicy().decide(_state(age, inputs))
+
+
+def critical_index(age: int, inputs: dict) -> int:
+    """Garde-fou du chat (étape 8) : action imposée quelle que soit la politique, −1 sinon."""
+    action = critical_action(_state(age, inputs))
+    return -1 if action is None else ACTION_INDEX[action]
 
 
 def build(
@@ -124,6 +134,7 @@ def build(
         ),
         b1=np.array([ACTION_INDEX[b1_action(by_input[q.id]["risk"])] for q in rows]),
         b2=np.array([ACTION_INDEX[b2_action(int(q.age), by_input[q.id])] for q in rows]),
+        critical=np.array([critical_index(int(q.age), by_input[q.id]) for q in rows]),
     )
 
 

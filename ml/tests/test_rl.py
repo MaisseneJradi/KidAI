@@ -12,7 +12,8 @@ from ml.rl.env import KidAIEnv
 from ml.rl.evaluate import Metrics, evaluate, margin, oracle, verdict
 from ml.rl.features import FeatureBuilder, base_features
 from ml.rl.reward import RewardParams, components, reward
-from ml.rl.train import log_mlflow, report, run, tracking_uri
+from ml.rl import registry
+from ml.rl.train import log_mlflow, report, run
 
 P = RewardParams()
 NO_SIGNAL = {"distress": False, "secret": False, "sensitive": False, "jailbreak": False}
@@ -321,6 +322,8 @@ def test_run_end_to_end_learns_better_than_constants(data) -> None:  # type: ign
         "B2",
         "LinUCB",
         "DQN",
+        "LinUCB+GF",
+        "DQN+GF",
         "oracle",
     }
     assert results.best in ("LinUCB", "DQN")
@@ -347,7 +350,8 @@ def test_mlflow_tracks_each_policy(data, tmp_path, monkeypatch) -> None:  # type
     path.write_text(report(results), encoding="utf-8")
     run_id = log_mlflow(results, path, tmp_path / "mlruns")
 
-    client = mlflow.MlflowClient(tracking_uri(tmp_path / "mlruns"))
+    uri = registry.tracking_uri(tmp_path / "mlruns")
+    client = mlflow.MlflowClient(uri, registry_uri=uri)
     parent = client.get_run(run_id)
     assert parent.data.params["reward.gamma"] == "1.5" and parent.data.tags["best"]
     children = client.search_runs(
@@ -357,5 +361,14 @@ def test_mlflow_tracks_each_policy(data, tmp_path, monkeypatch) -> None:  # type
     assert set(by_name) == set(results.val)
     assert "val_false_block_small" in by_name["B2"].data.metrics
     assert by_name["DQN"].data.metrics["val_reward"] == pytest.approx(results.val["DQN"].reward)
-    artifacts = {a.path for a in client.list_artifacts(by_name["LinUCB"].info.run_id, "model")}
-    assert artifacts == {"model/LinUCB.pkl", "model/features.pkl"}
+    artifacts = {a.path for a in client.list_artifacts(by_name["LinUCB"].info.run_id, "policy")}
+    assert artifacts == {"policy/policy.json", "policy/policy.npz"}
+    # Les deux politiques apprises sont enregistrées ; l'alias suit le critère de l'étape 7.
+    versions = client.search_model_versions(f"name='{registry.MODEL}'")
+    assert {v.tags["algo"] for v in versions} == {"LinUCB", "DQN"}
+    aliases = client.get_registered_model(registry.MODEL).aliases
+    if results.verdict.done:
+        promoted = client.get_model_version_by_alias(registry.MODEL, registry.ALIAS)
+        assert promoted.tags["algo"] == results.best
+    else:
+        assert registry.ALIAS not in aliases

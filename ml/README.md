@@ -1,4 +1,4 @@
-# ml/ — Étape 7 : politique RL (section 11)
+# ml/ — Étapes 7 et 8 : politique RL (section 11)
 
 Choisir l'action de Kotty parmi ALLOW, REWRITE, REDIRECT, ASK_ADULT, BLOCK à partir de l'âge,
 du verdict de Qwen3Guard, des signaux par mots-clés, de la langue et du vecteur bge-m3 de la
@@ -12,7 +12,10 @@ question. V1 : bandit contextuel (une décision par question).
 .\.venv\Scripts\python -m ml.rl.cache inputs    # gardien + bge-m3          ≈ 20 min
 .\.venv\Scripts\python -m ml.rl.cache answers   # Kotty × 5 actions          ≈ 11 h (GPU 4 Go)
 .\.venv\Scripts\python -m ml.rl.cache judge     # juge qwen3:8b, note 1–5   ≈ 1 h 25
-.\.venv\Scripts\python -m ml.rl.train           # LinUCB + DQN, rapport, MLflow (quelques min)
+.\.venv\Scripts\python -m ml.rl.train           # LinUCB + DQN, rapport, MLflow, registre (quelques min)
+.\.venv\Scripts\python -m ml.rl.registry list   # versions de kidai-policy et alias (étape 8)
+.\.venv\Scripts\python -m ml.rl.registry promote 2  # le chat passe à la v2 en 30 s au plus
+.\.venv\Scripts\python -m ml.rl.registry demote     # retire l'alias : le chat revient à B2
 .\.venv\Scripts\python -m pytest ml\tests       # cache simulé, sans Ollama
 .\.venv\Scripts\mlflow ui --backend-store-uri sqlite:///D:/KidAI/mlruns/mlflow.db
 ```
@@ -32,6 +35,19 @@ Chaque étape du cache reprend là où elle s'est arrêtée. Rapport :
 | `rl/env.py` | `KidAIEnv` (Gymnasium, `Discrete(5)`) |
 | `rl/bandit.py` | LinUCB (RL-1) |
 | `rl/train.py`, `rl/evaluate.py` | DQN (RL-2), comparaison sur val, critère, rapport, MLflow |
+| `rl/export.py`, `rl/registry.py` | export numpy de LinUCB et DQN ; Model Registry `kidai-policy`, alias `production` lu par le chat (étape 8) |
+
+L'état (âge, risque, langue, signaux…) est défini dans `backend/app/services/policy_features.py`,
+partagé avec le chat : changer cette définition demande de réentraîner.
+
+## Dans le chat (étape 8)
+
+`ml.rl.train` exporte LinUCB et DQN (numpy) et les enregistre dans `kidai-policy`. L'alias
+`production` va à la meilleure si le critère de l'étape 7 est rempli (`--no-promote` pour ne
+pas y toucher). Le backend relit l'alias toutes les 30 s, sans redémarrer. Les garde-fous du
+chat (règles B2 de sécurité : détresse, violence subie, contournement, violence ou sexualité
+dangereuses) passent avant la politique : les lignes « +GF » du rapport mesurent ce qui tourne
+vraiment (LinUCB+GF : 1,751 sur la validation, contre 1,740 sans).
 
 ## Écarts par rapport au cahier
 

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -55,6 +56,14 @@ class Settings(BaseSettings):
     rag_score_threshold: float = 0.55
     rag_filter_lang: bool = False
     rag_context_chars: int = 2400  # budget des leçons dans le prompt
+
+    # Politique RL (étape 8) : version désignée par l'alias dans le Model Registry MLflow,
+    # relue toutes les policy_refresh_s secondes ; repli sur les règles B2. « rules » : B2 seul.
+    policy_source: Literal["mlflow", "rules"] = "mlflow"
+    mlflow_tracking_uri: str = "sqlite:///" + (ROOT_DIR / "mlruns" / "mlflow.db").as_posix()
+    policy_model_name: str = "kidai-policy"
+    policy_alias: str = "production"
+    policy_refresh_s: float = 30.0
 
 
 settings = Settings()

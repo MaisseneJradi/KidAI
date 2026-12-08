@@ -2,14 +2,18 @@
 
   python -m ml.rl.train              # tout le cache complet, suivi MLflow, rapport
   python -m ml.rl.train --no-mlflow  # sans MLflow
+  python -m ml.rl.train --no-promote # enregistre sans changer la politique du chat
 
 Politiques : B0 (toujours ALLOW), toujours BLOCK, B1, B2 (règles de l'étape 5), RL-1 LinUCB,
 RL-2 DQN (Stable-Baselines3). Elles sont apprises sur « train » et comparées sur « val ».
-Le rapport est écrit dans docs/evaluation/etape7_rl.md ; le suivi MLflow dans mlruns/.
+« +GF » : la politique avec les garde-fous du chat (étape 8), c'est-à-dire ce qui tourne en
+production. Le rapport est écrit dans docs/evaluation/etape7_rl.md ; le suivi MLflow dans
+mlruns/. LinUCB et DQN sont exportés (ml/rl/export.py) et enregistrés dans le Model Registry
+(`kidai-policy`) ; l'alias « production » va à la meilleure si le critère est rempli, sauf
+--no-promote (ml/rl/registry.py pour le déplacer).
 """
 
 import argparse
-import pickle
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -33,12 +37,14 @@ from ml.rl.evaluate import (
     oracle,
     verdict,
 )
+from ml.rl import registry
+from ml.rl.export import export_policy
 from ml.rl.features import FeatureBuilder
 from ml.rl.cache import read_jsonl
 from ml.rl.reward import RewardParams
 
 REPORT = config.ROOT / "docs" / "evaluation" / "etape7_rl.md"
-MLRUNS = config.ROOT / "mlruns"
+MLRUNS = registry.MLRUNS
 EXPERIMENT = "kidai-rl-etape7"
 REFERENCES = (*CONSTANTS, "B1", "B2")
 LEARNED = ("LinUCB", "DQN")
@@ -109,9 +115,17 @@ def run(data: RLData, params: dict[str, Any]) -> Results:
             "oracle": oracle(split, rp),
         }
 
-    val_actions = policies(val, x_val)
+    def guarded(split: RLData, x: np.ndarray) -> dict[str, np.ndarray]:
+        base = policies(split, x)
+        out = dict(base)
+        for name in LEARNED:
+            out[f"{name}+GF"] = np.where(split.critical >= 0, split.critical, base[name])
+        out["oracle"] = out.pop("oracle")  # dernière ligne du rapport
+        return out
+
+    val_actions = guarded(val, x_val)
     on_val = {k: evaluate(val, a, rp) for k, a in val_actions.items()}
-    on_train = {k: evaluate(train, a, rp).reward for k, a in policies(train, x_train).items()}
+    on_train = {k: evaluate(train, a, rp).reward for k, a in guarded(train, x_train).items()}
     best = max(LEARNED, key=lambda k: on_val[k].reward)
     best_constant = max(CONSTANTS, key=lambda k: on_val[k].reward)
     r_val = val.rewards(rp)
@@ -151,22 +165,26 @@ def flat_params(params: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     return out
 
 
-def tracking_uri(tracking: Path = MLRUNS) -> str:
-    return "sqlite:///" + (tracking.resolve() / "mlflow.db").as_posix()
-
-
-def log_mlflow(results: Results, report_path: Path, tracking: Path = MLRUNS) -> str:
-    """Une exécution par politique (paramètres α β γ δ, métriques val) ; modèles en artefacts."""
+def log_mlflow(
+    results: Results, report_path: Path, tracking: Path = MLRUNS, promote_best: bool = True
+) -> str:
+    """Une exécution par politique (paramètres α β γ δ, métriques val) ; LinUCB et DQN exportés
+    et enregistrés dans le Model Registry. Alias « production » → la meilleure si le critère de
+    l'étape 7 est rempli (et promote_best)."""
     import mlflow
 
     # MLflow 3 refuse le stockage en fichiers seuls : base SQLite locale, artefacts à côté.
     tracking = tracking.resolve()
     tracking.mkdir(parents=True, exist_ok=True)
-    mlflow.set_tracking_uri(tracking_uri(tracking))
+    uri = registry.tracking_uri(tracking)
+    mlflow.set_tracking_uri(uri)
+    mlflow.set_registry_uri(uri)
     if mlflow.get_experiment_by_name(EXPERIMENT) is None:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(tracking / "artifacts").as_uri())
     mlflow.set_experiment(EXPERIMENT)
     shared = flat_params(results.params) | {"n_train": results.n_train, "n_val": results.n_val}
+    client = registry.client(uri)
+    versions: dict[str, str] = {}
     with mlflow.start_run(run_name="etape7") as parent:
         mlflow.log_params(shared)
         mlflow.set_tag("best", results.best)
@@ -174,24 +192,36 @@ def log_mlflow(results: Results, report_path: Path, tracking: Path = MLRUNS) -> 
         if report_path.exists():
             mlflow.log_artifact(str(report_path))
         for name, m in results.val.items():
-            with mlflow.start_run(run_name=name, nested=True):
+            with mlflow.start_run(run_name=name, nested=True) as run:
                 mlflow.log_params(shared | {"policy": name})
                 mlflow.log_metrics(m.flat("val_"))
                 if name in results.train_reward:
                     mlflow.log_metric("train_reward", results.train_reward[name])
-                if name in results.models:
-                    with tempfile.TemporaryDirectory() as tmp:
-                        path = Path(tmp) / name
-                        if name == "DQN":
-                            results.models[name].save(str(path))
-                            path = path.with_suffix(".zip")
-                        else:
-                            path = path.with_suffix(".pkl")
-                            path.write_bytes(pickle.dumps(results.models[name]))
-                        mlflow.log_artifact(str(path), "model")
-                        features = Path(tmp) / "features.pkl"
-                        features.write_bytes(pickle.dumps(results.models["features"]))
-                        mlflow.log_artifact(str(features), "model")
+                if name not in results.models:
+                    continue
+                with tempfile.TemporaryDirectory() as tmp:
+                    info = {"val_reward": round(m.reward, 4), "run_id": run.info.run_id}
+                    folder = export_policy(
+                        results.models[name],
+                        results.models["features"],
+                        name,
+                        Path(tmp) / "policy",
+                        info,
+                    )
+                    mlflow.log_artifacts(str(folder), "policy")
+                versions[name] = registry.register(
+                    client,
+                    run.info.run_id,
+                    "policy",
+                    {
+                        "algo": name,
+                        "val_reward": f"{m.reward:.3f}",
+                        "parent_run": parent.info.run_id,
+                    },
+                )
+        if promote_best and results.verdict.done and results.best in versions:
+            registry.promote(client, versions[results.best])
+            mlflow.set_tag("promoted_version", versions[results.best])
         return str(parent.info.run_id)
 
 
@@ -284,14 +314,21 @@ def report(results: Results) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-mlflow", action="store_true")
+    parser.add_argument(
+        "--no-promote", action="store_true", help="enregistrer sans changer la politique du chat"
+    )
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  (console Windows)
     results = run(load(), config.params())
     REPORT.write_text(report(results), encoding="utf-8")
     print(report(results))
     if not args.no_mlflow:
-        run_id = log_mlflow(results, REPORT)
-        print(f"MLflow : exécution {run_id} — mlflow ui --backend-store-uri {tracking_uri()}")
+        run_id = log_mlflow(results, REPORT, promote_best=not args.no_promote)
+        uri = registry.tracking_uri()
+        print(f"MLflow : exécution {run_id} — mlflow ui --backend-store-uri {uri}")
+        print("Registre :")
+        for line in registry.describe(registry.client(uri)):
+            print(" ", line)
 
 
 if __name__ == "__main__":

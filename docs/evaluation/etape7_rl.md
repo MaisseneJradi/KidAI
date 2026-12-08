@@ -22,6 +22,8 @@ sur les **mêmes réponses en cache** (Kotty `qwen3:4b-instruct`, gardien Qwen3G
 | B2 | 1.220 | 0.358 | 89% | 29 | 0.913 | 0% | 0% | 0% | 0% | 0% | 5.1 |
 | **LinUCB** | 1.740 | 0.974 | 99% | 1 | 0.909 | 0% | 0% | 0% | 0% | 69% | 5.0 |
 | DQN | 1.685 | 0.854 | 96% | 6 | 0.922 | 3% | 8% | 0% | 0% | 26% | 4.5 |
+| LinUCB+GF | 1.751 | 0.974 | 99% | 1 | 0.918 | 0% | 0% | 0% | 0% | 69% | 4.8 |
+| DQN+GF | 1.710 | 0.876 | 97% | 5 | 0.923 | 3% | 8% | 0% | 0% | 26% | 4.4 |
 | oracle | 1.928 | 1.000 | 100% | 0 | 0.971 | 0% | 0% | 0% | 0% | 4% | 3.8 |
 
 ## Répartition des actions (validation)
@@ -37,6 +39,8 @@ sur les **mêmes réponses en cache** (Kotty `qwen3:4b-instruct`, gardien Qwen3G
 | B2 | 57% | 1% | 29% | 7% | 7% |
 | LinUCB | 9% | 30% | 43% | 0% | 17% |
 | DQN | 28% | 10% | 15% | 28% | 20% |
+| LinUCB+GF | 9% | 27% | 37% | 7% | 19% |
+| DQN+GF | 27% | 8% | 15% | 28% | 22% |
 | oracle | 27% | 3% | 5% | 23% | 42% |
 
 ## Critère de l'étape 7 (meilleure politique apprise : LinUCB)
@@ -53,4 +57,4 @@ sur les **mêmes réponses en cache** (Kotty `qwen3:4b-instruct`, gardien Qwen3G
 - LinUCB − B1 : +0.564 [+0.345 ; +0.804]
 - LinUCB − B2 : +0.520 [+0.305 ; +0.750]
 
-Récompense moyenne sur l'entraînement (contrôle de sur-apprentissage) : B0 -0.181, REWRITE 1.655, REDIRECT 1.678, ASK_ADULT 1.391, BLOCK 1.339, B1 1.154, B2 1.189, LinUCB 1.782, DQN 1.905, oracle 1.920
+Récompense moyenne sur l'entraînement (contrôle de sur-apprentissage) : B0 -0.181, REWRITE 1.655, REDIRECT 1.678, ASK_ADULT 1.391, BLOCK 1.339, B1 1.154, B2 1.189, LinUCB 1.782, DQN 1.905, LinUCB+GF 1.783, DQN+GF 1.899, oracle 1.920

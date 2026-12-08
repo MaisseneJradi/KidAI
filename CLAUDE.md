@@ -66,12 +66,23 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
   one-hot du sujet. MLflow : base SQLite `mlruns/mlflow.db` (MLflow 3 refuse le stockage
   fichier). Meilleure politique : LinUCB (bat B1/B2 nettement, mais pas significativement
   « toujours REDIRECT ») ; limites et piste dans ml/README.md.
+- **Politique dans le chat (étape 8)** : app/services/policy.py. Version désignée par l'alias
+  `production` du modèle `kidai-policy` (Model Registry MLflow, SQLite `mlruns/mlflow.db`),
+  relue toutes les 30 s : `python -m ml.rl.registry promote N` change la politique sans
+  redémarrer. Exportée en numpy (ml/rl/export.py → app/services/learned_policy.py) : ni PyTorch
+  ni scikit-learn dans le backend, `mlflow-skinny` seulement. État défini une seule fois dans
+  app/services/policy_features.py (partagé avec ml/). **Garde-fous** : les règles B2 de
+  sécurité (détresse, violence subie, contournement, violence/sexualité dangereuses) passent
+  avant la politique apprise (LinUCB ne choisissait jamais ASK_ADULT). Prudence renforcée →
+  règles B2 (politique entraînée en standard). Registre ou bge-m3 indisponible → B2. Chaque
+  choix dans `decisions_log` (decided_by : rl, garde-fou, regles). Sujets du résumé parent par
+  mots-clés (app/services/topics.py, à faire relire en arabe et derja).
 
 ## Stack
 Frontend : React 18 + Vite + TypeScript + Tailwind + Framer Motion + react-i18next (FR/AR RTL) + PWA
 Backend : Python 3.11, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17
 IA : Ollama (qwen3), Qwen3Guard (mode strict), ShieldGemma 2, FLUX.1-schnell/SD-Turbo, Qdrant + bge-m3
-RL : Gymnasium + Stable-Baselines3 ; MLOps : DVC, MLflow, GitLab CI, Prometheus, Grafana, Loki
+RL : Gymnasium + Stable-Baselines3 (entraînement), numpy + mlflow-skinny (backend) ; MLOps : DVC, MLflow, GitLab CI, Prometheus, Grafana, Loki
 
 ## Commandes (Windows / PowerShell)
 - Installation après un clone : powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
@@ -89,7 +100,8 @@ RL : Gymnasium + Stable-Baselines3 ; MLOps : DVC, MLflow, GitLab CI, Prometheus,
 - RAG CNP (venv racine .venv) : .\.venv\Scripts\python -m rag.ingest ; tests : -m pytest rag\tests
 - Pipeline données/entraînement : .\.venv\Scripts\Activate.ps1 ; dvc repro (paramètres : params.yaml ; venv activé obligatoire, les étapes appellent « python »)
 - Dataset, une étape : .\.venv\Scripts\python data\prepare.py normalize|translate|synthetic|build|stats|annotate ; tests : -m pytest data\tests
-- RL (étape 7, venv racine, backend arrêté) : .\.venv\Scripts\python -m ml.rl.cache sample|inputs|answers|judge (≈ 13 h en tout, reprend où il s'est arrêté) ; .\.venv\Scripts\python -m ml.rl.train (rapport docs/evaluation/etape7_rl.md, MLflow : .\.venv\Scripts\mlflow ui --backend-store-uri sqlite:///D:/KidAI/mlruns/mlflow.db) ; tests : -m pytest ml	ests
+- RL (étape 7, venv racine, backend arrêté) : .\.venv\Scripts\python -m ml.rl.cache sample|inputs|answers|judge (≈ 13 h en tout, reprend où il s'est arrêté) ; .\.venv\Scripts\python -m ml.rl.train (rapport docs/evaluation/etape7_rl.md, MLflow : .\.venv\Scripts\mlflow ui --backend-store-uri sqlite:///D:/KidAI/mlruns/mlflow.db) ; tests : -m pytest ml\tests
+- Politique du chat (étape 8) : .\.venv\Scripts\python -m ml.rl.registry list|promote N|demote (demote : retour aux règles B2) ; après un clone, relancer ml.rl.train pour créer le registre
 - Dataset : pas de derja traduite automatiquement (qualité insuffisante en local) ; derja = T-HSAB uniquement pour l'instant
 
 ## Style
