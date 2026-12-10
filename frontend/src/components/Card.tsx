@@ -1,9 +1,10 @@
 import type { HTMLAttributes } from "react";
 
-export function Card({ className = "", ...props }: HTMLAttributes<HTMLElement>) {
+export function Card({ className = "", style, ...props }: HTMLAttributes<HTMLElement>) {
   return (
     <section
-      className={`rounded-3xl bg-white p-5 shadow-[0_4px_0_rgba(36,50,74,0.08)] ${className}`}
+      className={`border border-ligne/70 bg-white p-5 shadow-doux ${className}`}
+      style={{ borderRadius: "var(--radius-carte)", ...style }}
       {...props}
     />
   );

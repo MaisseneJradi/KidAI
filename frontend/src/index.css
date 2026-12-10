@@ -1,38 +1,133 @@
 @import "tailwindcss";
 
-/* Palette et polices du cahier des charges (section 8.1). */
+/*
+ * « Atelier du matin » : une pièce d'étude calme, en lumière du jour.
+ * Papier chaud, encre profonde, le bleu de Kotty adouci, l'ambre en touche.
+ * Les noms de couleurs du cahier (section 8.1) sont conservés ; leurs valeurs sont adoucies.
+ */
 @theme {
-  --color-ciel: #4fa3f7;
-  --color-ciel-fonce: #2b7fd4;
-  --color-soleil: #ffc93c;
-  --color-menthe: #3dd6a3;
-  --color-corail: #ff7a6b;
-  --color-creme: #fff8ec;
-  /* Bulle des messages de l'enfant (contraste avec encre ≈ 9:1, NF-04). */
-  --color-rose: #f9c9dc;
-  --color-encre: #24324a;
-  --font-sans: "Fredoka", "Baloo Bhaijaan 2", system-ui, sans-serif;
+  --color-ciel: #5b93d9;
+  --color-ciel-fonce: #2c5c9e;
+  --color-brume: #eaf1fa;
+  --color-soleil: #f2b84b;
+  --color-soleil-pale: #fdf3df;
+  --color-menthe: #4fa88a;
+  --color-menthe-pale: #e6f4ee;
+  --color-corail: #d9695f;
+  --color-creme: #f6f4ef;
+  --color-papier: #fbfaf7;
+  --color-ligne: #e4dfd5;
+  /* Bulle des messages de l'enfant (contraste avec encre ≈ 12:1, NF-04). */
+  --color-rose: #f6e4e8;
+  --color-encre: #1f2a3c;
+  --color-encre-doux: #4a5568;
+  /* Alertes : texte ≥ 4.5:1 sur leur fond. */
+  --color-alerte: #a8322a;
+  --color-alerte-fond: #fcebe9;
+  --color-attention: #7a4f00;
+  --color-attention-fond: #fdf3df;
+  --color-succes: #1f6b52;
+
+  --font-sans: "Nunito", "Baloo Bhaijaan 2", system-ui, sans-serif;
+  --font-display: "Fredoka", "Baloo Bhaijaan 2", "Nunito", system-ui, sans-serif;
+
+  --shadow-doux: 0 1px 2px rgb(31 42 60 / 0.05), 0 8px 24px -10px rgb(31 42 60 / 0.14);
+  --shadow-haut: 0 2px 6px rgb(31 42 60 / 0.06), 0 20px 44px -16px rgb(31 42 60 / 0.24);
+
+  --ease-doux: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sonne: sonne 0.9s var(--ease-doux) 1;
+  --animate-halo: halo 2.4s ease-out infinite;
+}
+
+@keyframes sonne {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-12deg);
+  }
+  40% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes halo {
+  0% {
+    box-shadow: 0 0 0 0 rgb(168 50 42 / 0.45);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(168 50 42 / 0);
+  }
 }
 
 html {
   font-size: 17px;
+  --radius-bulle: 1.4rem;
+  --radius-carte: 1.5rem;
 }
 html[lang="ar"] {
-  --font-sans: "Baloo Bhaijaan 2", "Fredoka", system-ui, sans-serif;
+  --font-sans: "Baloo Bhaijaan 2", "Nunito", system-ui, sans-serif;
+  --font-display: "Baloo Bhaijaan 2", "Fredoka", system-ui, sans-serif;
+}
+
+/* Relief : carte ou bulle posée sur le décor (fine bordure, ombre douce en deux couches). */
+@utility relief {
+  border: 1px solid rgb(31 42 60 / 0.08);
+  box-shadow:
+    0 1px 2px rgb(31 42 60 / 0.06),
+    0 18px 40px -18px rgb(31 42 60 / 0.35);
+}
+/* Bouton en relief : reflet en haut, se soulève au survol, s'enfonce quand on appuie. */
+@utility relief-btn {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 1px 2px rgb(31 42 60 / 0.12),
+    0 10px 22px -10px rgb(31 42 60 / 0.45);
+  transition:
+    transform 180ms var(--ease-doux),
+    box-shadow 180ms var(--ease-doux),
+    background-color 180ms var(--ease-doux);
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 2px 4px rgb(31 42 60 / 0.12),
+      0 16px 30px -12px rgb(31 42 60 / 0.5);
+  }
+  &:active {
+    transform: translateY(0) scale(0.97);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 1px 2px rgb(31 42 60 / 0.15);
+  }
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 /* Thèmes par âge : plus gros et plus rond pour les petits, plus sobre pour les ados. */
 html[data-band="small"] {
   font-size: 19px;
-  --radius-bulle: 1.75rem;
+  --radius-bulle: 1.6rem;
+  --radius-carte: 1.75rem;
 }
 html[data-band="middle"] {
   font-size: 17px;
-  --radius-bulle: 1.5rem;
 }
 html[data-band="teen"] {
   font-size: 16px;
-  --radius-bulle: 1rem;
+  --radius-bulle: 1.1rem;
+  --radius-carte: 1.15rem;
 }
 
 /* Besoins d'adaptation renseignés par le parent. */
@@ -46,9 +141,35 @@ html[data-needs~="dyslexie"] body {
 }
 
 body {
-  background: var(--color-creme);
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--color-brume) 0%, transparent 60%),
+    var(--color-creme);
+  background-attachment: fixed;
   color: var(--color-encre);
   font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--color-soleil-pale);
+  color: var(--color-encre);
+}
+input,
+textarea {
+  caret-color: var(--color-ciel-fonce);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ligne) transparent;
 }
 
 :focus-visible {

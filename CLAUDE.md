@@ -18,8 +18,11 @@ Spécification complète : docs/CAHIER_DES_CHARGES.md — la lire avant toute t�
   (venv Python 3.11 pour le backend, npm pour le frontend). Pour les services du cahier,
   préférer des variantes locales/embarquées (Qdrant en mode local, MLflow en local (SQLite),
   tâches de fond FastAPI à la place de RabbitMQ tant que c'est suffisant).
-- **La mascotte s'appelle Kotty** (كوتي en arabe), et non Nouri comme dans le cahier : petit
-  hibou-robot original. Utiliser « Kotty » partout (code, textes, prompts système de l'Annexe C).
+- **La mascotte s'appelle Kotty** (كوتي en arabe), et non Nouri comme dans le cahier : trio de
+  poupées en feutrine originales (Pivoine, Pousse, Lumi) qui crient « Kotty ! » (plus de hibou).
+  Poupées et jardin = illustrations originales générées pour le projet (Figma AI) :
+  `frontend/public/kotty/` (fonds transparents) et `frontend/public/jardin/` ; pas de photos réelles.
+  Utiliser « Kotty » partout (code, textes, prompts système de l'Annexe C).
 - **Pas de langue dans le profil enfant** (ni `children.lang`, section 15, ni formulaire parent) :
   la langue se choisit dans Réglages et s'applique à l'appareil.
   Exception (décidée à l'étape 3) : une question écrite majoritairement en lettres arabes reçoit

@@ -1,9 +1,11 @@
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { useHistory } from "../api/hooks";
 import { TOPICS, type HistoryItem, type Topic } from "../api/types";
-import { Card } from "../components/Card";
 import { Kotty } from "../components/Kotty";
-import { TOPIC_ICONS } from "../lib/badges";
+import { Art } from "../components/Art";
+import { TOPIC_ART } from "../lib/art";
+import { entreeListe } from "../lib/motion";
 import { useAppStore } from "../store/useAppStore";
 
 export default function Decouvertes() {
@@ -17,32 +19,46 @@ export default function Decouvertes() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-3xl font-bold">{t("discoveries.title")}</h1>
-      {isLoading && <p>{t("common.loading")}</p>}
+    <div className="flex flex-col gap-8">
+      <h1 className="text-3xl font-extrabold tracking-tight">{t("discoveries.title")}</h1>
+      {isLoading && <p className="text-encre-doux">{t("common.loading")}</p>}
       {history?.length === 0 && (
         <div className="flex flex-col items-center gap-3 text-center">
-          <Kotty mood="wave" size={110} />
-          <p>{t("discoveries.empty")}</p>
+          <Kotty mood="play" size={120} />
+          <p className="max-w-sm text-encre-doux">{t("discoveries.empty")}</p>
         </div>
       )}
-      {TOPICS.filter((topic) => byTopic.has(topic)).map((topic) => (
-        <section key={topic} aria-labelledby={`topic-${topic}`}>
-          <h2 id={`topic-${topic}`} className="mb-2 flex items-center gap-2 text-xl font-semibold">
-            <span aria-hidden="true">{TOPIC_ICONS[topic]}</span>
-            {t(`topics.${topic}`)}
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+      {TOPICS.filter((topic) => byTopic.has(topic)).map((topic, s) => (
+        <motion.section key={topic} {...entreeListe(s)} aria-labelledby={`topic-${topic}`}>
+          <div className="relief relative h-28 overflow-hidden rounded-[var(--radius-carte)]">
+            <Art id={TOPIC_ART[topic]} />
+            <h2
+              id={`topic-${topic}`}
+              className="relief absolute start-4 bottom-3 flex items-baseline gap-2 rounded-full bg-white px-4 py-1 text-xl font-bold text-encre"
+            >
+              {t(`topics.${topic}`)}
+              <span className="text-base font-bold text-encre-doux tabular-nums">
+                {byTopic.get(topic)!.length}
+              </span>
+            </h2>
+          </div>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {byTopic.get(topic)!.map((item) => (
-              <li key={item.message_id}>
-                <Card className="h-full">
-                  <p className="font-semibold">{item.question}</p>
-                  <p className="mt-2 line-clamp-3 text-sm text-encre/80">{item.answer}</p>
-                </Card>
+              <li
+                key={item.message_id}
+                className="h-full border border-ligne/70 bg-white p-4 shadow-doux"
+                style={{ borderRadius: "var(--radius-carte)" }}
+              >
+                <p className="font-bold" dir="auto">
+                  {item.question}
+                </p>
+                <p className="mt-2 line-clamp-3 text-sm text-encre-doux" dir="auto">
+                  {item.answer}
+                </p>
               </li>
             ))}
           </ul>
-        </section>
+        </motion.section>
       ))}
     </div>
   );

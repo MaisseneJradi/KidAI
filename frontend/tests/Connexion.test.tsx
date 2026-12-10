@@ -25,7 +25,10 @@ describe("connexion parent", () => {
     await user.type(screen.getByLabelText(/Code PIN/), "1234");
     await user.click(screen.getByRole("button", { name: "Créer un compte" }));
 
-    expect(await screen.findByRole("heading", { name: "Qui es-tu ?" })).toBeInTheDocument();
+    // Inscription → page d'accueil → profils (avec le jardin) : plus d'1 s dans jsdom en parallèle.
+    expect(
+      await screen.findByRole("heading", { name: "Qui es-tu ?" }, { timeout: 10000 }),
+    ).toBeInTheDocument();
     expect(useAppStore.getState().token).toBe("mock-token");
   });
 
@@ -45,7 +48,7 @@ describe("connexion parent", () => {
 
   it("revient à la connexion si le serveur refuse le jeton", async () => {
     server.use(http.get("/api/children", () => HttpResponse.json({}, { status: 401 })));
-    renderApp("/");
+    renderApp("/profils");
     expect(await screen.findByRole("heading", { name: "Bienvenue sur KidAI" })).toBeInTheDocument();
   });
 });

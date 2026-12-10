@@ -14,14 +14,14 @@ describe("langue et thèmes", () => {
 
   it("passe toute la page en RTL en arabe", async () => {
     useAppStore.setState({ lang: "ar" });
-    renderApp("/");
+    renderApp("/profils");
     expect(await screen.findByRole("heading", { name: "من أنت؟" })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
   });
 
   it("reste en LTR en français", async () => {
-    renderApp("/");
+    renderApp("/profils");
     expect(await screen.findByRole("heading", { name: "Qui es-tu ?" })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("ltr");
   });

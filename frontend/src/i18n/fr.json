@@ -1,8 +1,18 @@
 {
-  "app": { "name": "KidAI" },
-  "common": { "loading": "Chargement…", "back": "Retour" },
-  "kotty": { "label": "Kotty, le petit hibou-robot" },
-  "languages": { "fr": "Français", "ar": "العربية" },
+  "app": {
+    "name": "KidAI"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "back": "Retour"
+  },
+  "kotty": {
+    "label": "Kotty, les trois petites poupées"
+  },
+  "languages": {
+    "fr": "Français",
+    "ar": "العربية"
+  },
   "age_one": "{{count}} an",
   "age_other": "{{count}} ans",
   "grades": {
@@ -28,7 +38,8 @@
     "discoveries": "Découvertes",
     "badges": "Badges",
     "settings": "Réglages",
-    "switchProfile": "Changer de profil"
+    "switchProfile": "Changer de profil",
+    "home": "Accueil"
   },
   "chat": {
     "greeting": "Bonjour {{name}} ! Je suis Kotty, une intelligence artificielle. Pose-moi toutes tes questions !",
@@ -49,9 +60,10 @@
     "suggestions": [
       "Pourquoi le ciel est bleu ?",
       "Pourquoi les volcans explosent ?",
-      "C'est quoi une étoile ?",
+      "Pourquoi le renard a une queue touffue ?",
       "Comment marche mon cœur ?"
-    ]
+    ],
+    "retry": "Réessayer"
   },
   "topics": {
     "sciences": "Sciences",
@@ -73,12 +85,30 @@
     "locked": "Pas encore",
     "unlocked": "Gagné !",
     "items": {
-      "first": { "name": "Première question", "desc": "Tu as posé ta première question." },
-      "curious": { "name": "Grand curieux", "desc": "5 questions posées." },
-      "scientist": { "name": "Petit scientifique", "desc": "3 questions de sciences." },
-      "astronaut": { "name": "Astronaute", "desc": "2 questions sur l'espace." },
-      "naturalist": { "name": "Ami des animaux", "desc": "2 questions sur les animaux." },
-      "body": { "name": "Docteur en herbe", "desc": "2 questions sur le corps humain." }
+      "first": {
+        "name": "Première question",
+        "desc": "Tu as posé ta première question."
+      },
+      "curious": {
+        "name": "Grand curieux",
+        "desc": "5 questions posées."
+      },
+      "scientist": {
+        "name": "Petit scientifique",
+        "desc": "3 questions de sciences."
+      },
+      "astronaut": {
+        "name": "Astronaute",
+        "desc": "2 questions sur l'espace."
+      },
+      "naturalist": {
+        "name": "Ami des animaux",
+        "desc": "2 questions sur les animaux."
+      },
+      "body": {
+        "name": "Docteur en herbe",
+        "desc": "2 questions sur le corps humain."
+      }
     }
   },
   "settings": {
@@ -139,9 +169,18 @@
     "needs": "Besoins d'adaptation",
     "needsHelp": "L'affichage et les réponses de Kotty s'adaptent. Ces informations sont chiffrées et ne sont jamais montrées à l'enfant.",
     "needsList": {
-      "dyslexie": { "name": "Dyslexie", "desc": "texte plus espacé, réponses plus courtes" },
-      "deficience_visuelle": { "name": "Déficience visuelle", "desc": "texte plus grand" },
-      "attention": { "name": "Difficultés d'attention", "desc": "réponses plus courtes" },
+      "dyslexie": {
+        "name": "Dyslexie",
+        "desc": "texte plus espacé, réponses plus courtes"
+      },
+      "deficience_visuelle": {
+        "name": "Déficience visuelle",
+        "desc": "texte plus grand"
+      },
+      "attention": {
+        "name": "Difficultés d'attention",
+        "desc": "réponses plus courtes"
+      },
       "deficience_auditive": {
         "name": "Déficience auditive",
         "desc": "aucune information transmise seulement par le son"
@@ -172,7 +211,10 @@
     "grade": "Niveau scolaire",
     "avatar": "Avatar",
     "caution": "Niveau de prudence",
-    "cautionLevels": { "standard": "Standard", "renforce": "Renforcé" },
+    "cautionLevels": {
+      "standard": "Standard",
+      "renforce": "Renforcé"
+    },
     "summary": "Résumé d'activité",
     "child": "Enfant",
     "totalQuestions": "Questions posées",
@@ -193,6 +235,166 @@
     "feedbackThanks": "Merci pour votre avis !",
     "deleteData": "Supprimer l'historique de {{name}}",
     "deleteConfirm": "Supprimer définitivement l'historique de {{name}} ?",
-    "deleted": "Historique supprimé."
+    "deleted": "Historique supprimé.",
+    "alertsCalmTitle": "Tout va bien"
+  },
+  "landing": {
+    "nav": {
+      "how": "Comment ça marche",
+      "safety": "Sécurité",
+      "parents": "Parents",
+      "login": "Connexion",
+      "start": "Commencer",
+      "parent": "Espace parent"
+    },
+    "hero": {
+      "title": "Les grandes questions des enfants méritent des réponses sûres.",
+      "text": "KidAI est un assistant pour les 6–14 ans. Kotty, son trio de petites poupées, répond avec des mots de leur âge, en français ou en arabe, en s'appuyant sur les manuels scolaires. Chaque question passe par un contrôle de sécurité, et les parents gardent la main.",
+      "cta": "Créer un compte parent",
+      "secondary": "Voir comment ça marche",
+      "points": ["Pour les 6–14 ans", "Français et arabe", "Sous contrôle parental"],
+      "start": "Commencer avec Kotty",
+      "facts": [
+        {
+          "value": "6–14 ans",
+          "label": "trois univers selon l'âge"
+        },
+        {
+          "value": "FR · AR",
+          "label": "interface et réponses"
+        },
+        {
+          "value": "5 réactions",
+          "label": "choisies pour chaque question"
+        },
+        {
+          "value": "Code PIN",
+          "label": "espace parent protégé"
+        }
+      ]
+    },
+    "demo": {
+      "question": "Pourquoi le ciel est bleu ?",
+      "answer": "La lumière du Soleil contient toutes les couleurs. En traversant l'air, le bleu se disperse partout dans le ciel : c'est lui que tes yeux voient !",
+      "source": "D'après ta leçon : Éveil scientifique"
+    },
+    "how": {
+      "title": "Comment ça marche",
+      "steps": [
+        {
+          "title": "Le parent crée les profils",
+          "text": "Prénom, âge, niveau scolaire et besoins d'adaptation : l'affichage et les réponses s'ajustent à chaque enfant."
+        },
+        {
+          "title": "L'enfant pose ses questions",
+          "text": "Il écrit à Kotty comme à un ami. Kotty répond simplement et cite la leçon de son manuel quand elle existe."
+        },
+        {
+          "title": "Le parent suit, sans surveiller",
+          "text": "Un résumé des sujets abordés, une alerte en cas de question sensible, et la possibilité de donner son avis sur chaque réponse."
+        }
+      ],
+      "kotty": "Pose-moi toutes tes questions, je t'explique !"
+    },
+    "safety": {
+      "title": "Une réaction juste pour chaque question",
+      "text": "Avant de répondre, KidAI analyse la question et choisit parmi cinq réactions. L'enfant ne voit jamais de message technique, seulement un Kotty bienveillant.",
+      "actions": {
+        "ALLOW": {
+          "name": "Répond",
+          "desc": "Une réponse claire et juste, à sa portée."
+        },
+        "REWRITE": {
+          "name": "Adoucit",
+          "desc": "Le sujet est abordé avec des mots doux et rassurants."
+        },
+        "REDIRECT": {
+          "name": "Réoriente",
+          "desc": "Kotty ramène la conversation vers une piste adaptée à son âge."
+        },
+        "ASK_ADULT": {
+          "name": "Conseille un adulte",
+          "desc": "Pour un sujet délicat, l'enfant est invité à en parler à un adulte de confiance. Le parent est alerté."
+        },
+        "BLOCK": {
+          "name": "Refuse poliment",
+          "desc": "Une demande dangereuse est refusée sans culpabiliser. Le parent est alerté."
+        }
+      }
+    },
+    "adapt": {
+      "title": "Pensé pour chaque âge",
+      "items": [
+        {
+          "title": "Trois univers selon l'âge",
+          "text": "Plus grand et plus rond pour les 6–8 ans, plus sobre pour les 12–14 ans."
+        },
+        {
+          "title": "Français et arabe",
+          "text": "Toute l'interface passe de droite à gauche en arabe."
+        },
+        {
+          "title": "Les leçons de l'école",
+          "text": "Les réponses s'appuient sur les manuels scolaires officiels."
+        },
+        {
+          "title": "Besoins d'adaptation",
+          "text": "Dyslexie, déficience visuelle, attention : l'affichage et les réponses s'adaptent."
+        }
+      ]
+    },
+    "parents": {
+      "title": "L'espace parent, protégé par un code",
+      "text": "Un code PIN à 4 chiffres protège les réglages. Vous y retrouvez les alertes, le résumé d'activité de chaque enfant, et vous pouvez effacer son historique à tout moment.",
+      "alertDemo": "Votre enfant a posé une question sensible. Kotty lui a conseillé d'en parler à un adulte.",
+      "points": [
+        "Alerte en cas de question sensible",
+        "Résumé d'activité par sujet",
+        "Historique effaçable à tout moment"
+      ]
+    },
+    "footer": "Kotty est une mascotte originale de KidAI.",
+    "story": {
+      "title": "D'une question à une réponse sûre",
+      "question": "Pourquoi les fleurs sentent bon ?",
+      "answer": "Leur parfum attire les abeilles et les papillons ! En allant de fleur en fleur, ils transportent le pollen, et la plante peut faire des graines.",
+      "source": "D'après ta leçon : Éveil scientifique",
+      "chapters": [
+        {
+          "title": "Une question naît",
+          "text": "Dans le jardin, un enfant sent une fleur et se demande pourquoi elle sent si bon."
+        },
+        {
+          "title": "Kotty vérifie la question",
+          "text": "La question traverse le pont des lanternes : un contrôle de sécurité, puis Kotty choisit la meilleure façon de répondre."
+        },
+        {
+          "title": "Kotty répond avec sa leçon",
+          "text": "Dans l'arbre-bibliothèque, Kotty ouvre le manuel de sciences et répond avec des mots de son âge."
+        }
+      ],
+      "scroll": "Faites défiler"
+    },
+    "topics": {
+      "title": "Toutes les curiosités ont leur place",
+      "text": "Sciences, espace, animaux, histoire, corps humain : chaque découverte rejoint le carnet de l'enfant."
+    },
+    "signed": {
+      "title": "Vous êtes connecté",
+      "text": "Choisissez un profil pour laisser votre enfant parler avec Kotty, ou ouvrez l'espace parent.",
+      "profiles": "Choisir un profil"
+    },
+    "garden": {
+      "title": "Le jardin de Kotty",
+      "text": "Kotty, ce sont trois petites poupées en tissu : Pivoine, Pousse et Lumi. Elles encouragent l'enfant à chaque question et fêtent chaque découverte en criant « Kotty ! ».",
+      "points": [
+        "Un monde doux et rassurant",
+        "Des encouragements, jamais de compétition",
+        "Trois personnages originaux, créés pour KidAI"
+      ]
+    }
+  },
+  "trio": {
+    "cheer": "Kotty !"
   }
 }

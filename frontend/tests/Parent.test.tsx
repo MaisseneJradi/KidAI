@@ -19,6 +19,14 @@ describe("espace parent", () => {
     expect(useAppStore.getState().token).toBe("test-token");
   });
 
+  it("ouvre le formulaire d'ajout depuis la tuile « Ajouter un enfant » des profils", async () => {
+    const user = userEvent.setup();
+    renderApp("/profils");
+    await user.click(await screen.findByRole("link", { name: /Ajouter un enfant/ }));
+    await typePin("1234");
+    expect(await screen.findByLabelText("Prénom")).toBeInTheDocument();
+  });
+
   it("ne demande pas la langue de l'enfant", async () => {
     const user = userEvent.setup();
     renderApp("/parent");
@@ -59,7 +67,7 @@ describe("espace parent", () => {
 describe("alertes et badge", () => {
   it("une question dangereuse affiche un badge, effacé à l'ouverture de l'espace parent", async () => {
     const user = userEvent.setup();
-    const view = renderApp("/");
+    const view = renderApp("/profils");
     await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
     await user.type(
       await screen.findByLabelText("Ta question pour Kotty"),
@@ -68,7 +76,7 @@ describe("alertes et badge", () => {
     await user.click(screen.getByRole("button", { name: "Envoyer" }));
     await screen.findByText(/Kotty réfléchit/);
     await waitFor(() => expect(screen.queryByText(/Kotty réfléchit/)).toBeNull(), {
-      timeout: 3000,
+      timeout: 10000,
     });
 
     await user.click(screen.getByRole("link", { name: /Réglages/ }));
