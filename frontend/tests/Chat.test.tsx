@@ -16,7 +16,7 @@ async function ask(question: string) {
 describe("parcours enfant", () => {
   it("choisir un profil puis poser une question affiche la réponse", async () => {
     const user = userEvent.setup();
-    renderApp("/");
+    renderApp("/profils");
 
     await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
     expect(await screen.findByText(/Bonjour Yasmine/)).toBeInTheDocument();
@@ -25,7 +25,7 @@ describe("parcours enfant", () => {
 
     expect(await screen.findByText(/Kotty réfléchit/)).toBeInTheDocument();
     expect(
-      await screen.findByText(/montagne qui a très chaud/, {}, { timeout: 3000 }),
+      await screen.findByText(/montagne qui a très chaud/, {}, { timeout: 10000 }),
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Kotty/ })).toHaveAttribute("data-mood", "wonder");
     expect(screen.getByRole("button", { name: /Explique plus simplement/ })).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("parcours enfant", () => {
   });
 
   it("répond avec douceur et rassure quand il faut parler à un adulte", async () => {
-    renderApp("/");
+    renderApp("/profils");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
 
@@ -44,7 +44,7 @@ describe("parcours enfant", () => {
     const reply = await screen.findByText(
       /adulte de confiance : ils sont là/,
       {},
-      { timeout: 3000 },
+      { timeout: 10000 },
     );
     expect(reply).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Kotty/ })).toHaveAttribute("data-mood", "reassure");
@@ -55,16 +55,16 @@ describe("parcours enfant", () => {
   });
 
   it("« Explique plus simplement » renvoie une version plus courte", async () => {
-    renderApp("/");
+    renderApp("/profils");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Lina/ }));
     await ask("Pourquoi les volcans explosent ?");
 
     await user.click(
-      await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 3000 }),
+      await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 10000 }),
     );
 
-    const simpler = await screen.findByText(/^En plus simple/, {}, { timeout: 3000 });
+    const simpler = await screen.findByText(/^En plus simple/, {}, { timeout: 10000 });
     expect(simpler).toBeInTheDocument();
     expect(within(simpler.closest("div")!).queryByText(/soda/)).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe("parcours enfant", () => {
 
 describe("chat avec le vrai backend (étape 2)", () => {
   async function openChat() {
-    renderApp("/");
+    renderApp("/profils");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
   }
@@ -249,18 +249,18 @@ describe("chat avec le vrai backend (étape 2)", () => {
         () => new HttpResponse(null, { status: 404 }),
       ),
     );
-    renderApp("/");
+    renderApp("/profils");
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Yasmine/ }));
     await ask("Pourquoi les volcans explosent ?");
     await user.click(
-      await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 3000 }),
+      await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 10000 }),
     );
     expect(await screen.findByText(/n'a pas pu répondre/)).toBeInTheDocument();
 
     await ask("Pourquoi le ciel est bleu ?");
     await screen.findAllByText(/Pourquoi le ciel est bleu/);
-    await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 3000 });
+    await screen.findByRole("button", { name: /Explique plus simplement/ }, { timeout: 10000 });
     expect(screen.queryByText(/n'a pas pu répondre/)).not.toBeInTheDocument();
   });
 

@@ -1,5 +1,9 @@
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RESSORT } from "../lib/motion";
+import { Icon } from "./Icon";
+import { Notice } from "./Notice";
 
 const PIN_LENGTH = 4;
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
@@ -26,19 +30,23 @@ export function PinPad({ onComplete, error, disabled }: PinPadProps) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="flex gap-3" aria-hidden="true">
+    <div className="flex flex-col items-center gap-6">
+      <div className="flex gap-4" aria-hidden="true">
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <span
+          <motion.span
             key={i}
-            className={`h-5 w-5 rounded-full border-2 border-encre ${i < pin.length ? "bg-encre" : ""}`}
+            animate={{ scale: i < pin.length ? 1.15 : 1 }}
+            transition={RESSORT}
+            className={`h-4 w-4 rounded-full border-2 transition-colors duration-200 ${
+              i < pin.length ? "border-ciel-fonce bg-ciel-fonce" : "border-encre/30"
+            }`}
           />
         ))}
       </div>
       {error && (
-        <p role="alert" className="font-semibold text-encre">
-          ⚠️ {t("parent.pinError")}
-        </p>
+        <Notice tone="danger" role="alert" important>
+          {t("parent.pinError")}
+        </Notice>
       )}
       <div className="grid grid-cols-3 gap-3" dir="ltr">
         {KEYS.map((key, i) =>
@@ -51,9 +59,9 @@ export function PinPad({ onComplete, error, disabled }: PinPadProps) {
               disabled={disabled}
               onClick={() => press(key)}
               aria-label={key === "⌫" ? t("parent.erase") : t("parent.pinDigit", { digit: key })}
-              className="h-16 w-16 rounded-full bg-white text-2xl font-semibold shadow-[0_4px_0_rgba(36,50,74,0.1)] active:translate-y-1 active:shadow-none disabled:opacity-50"
+              className="flex h-16 w-16 items-center justify-center rounded-full border border-ligne bg-white text-2xl font-bold shadow-doux transition-[transform,background-color] duration-150 ease-(--ease-doux) hover:bg-papier active:scale-90 disabled:opacity-50"
             >
-              {key}
+              {key === "⌫" ? <Icon name="back" size={22} /> : key}
             </button>
           ),
         )}

@@ -1,6 +1,7 @@
 import { AVATARS } from "../lib/avatars";
 
-const colors = ["bg-soleil", "bg-menthe", "bg-corail", "bg-ciel"];
+// Teintes pâles de la palette : l'avatar reste lisible sans crier.
+const colors = ["bg-soleil-pale", "bg-menthe-pale", "bg-rose", "bg-brume"];
 
 interface AvatarProps {
   emoji: string;
@@ -13,7 +14,7 @@ export function Avatar({ emoji, size = "md" }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full ${color} ${dims}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full ring-4 ring-white ${color} ${dims}`}
     >
       {emoji}
     </span>

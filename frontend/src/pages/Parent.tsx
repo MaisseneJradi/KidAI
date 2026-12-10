@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   useAlerts,
   useMarkAlertsSeen,
@@ -28,13 +28,17 @@ import {
 import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
+import { HomeButton } from "../components/HomeButton";
+import { Icon } from "../components/Icon";
+import { Notice } from "../components/Notice";
 import { PinPad } from "../components/PinPad";
 import { birthDateBounds } from "../lib/age";
 import { AVATARS } from "../lib/avatars";
 import { useAppStore } from "../store/useAppStore";
 
 const GRADES = Array.from({ length: 9 }, (_, i) => `${i + 1}e_annee`);
-const fieldClass = "min-h-12 w-full rounded-2xl border-2 border-encre/15 bg-white px-3";
+const fieldClass =
+  "min-h-12 w-full rounded-2xl border border-ligne bg-papier px-4 transition-colors duration-200 hover:border-ciel/50 focus:border-ciel-fonce focus:bg-white focus:outline-none";
 
 const emptyChild: ChildInput = {
   first_name: "",
@@ -157,7 +161,7 @@ function ChildForm({
               type="button"
               aria-pressed={form.avatar === a}
               onClick={() => set("avatar", a)}
-              className={`rounded-full border-2 p-0.5 ${form.avatar === a ? "border-encre" : "border-transparent"}`}
+              className={`rounded-full border-2 p-0.5 transition-colors duration-200 ${form.avatar === a ? "border-ciel-fonce" : "border-transparent"}`}
             >
               <Avatar emoji={a} />
             </button>
@@ -174,8 +178,10 @@ function ChildForm({
               type="button"
               aria-pressed={form.interests.includes(i)}
               onClick={() => set("interests", toggle(form.interests, i))}
-              className={`min-h-12 rounded-full border-2 px-4 font-semibold ${
-                form.interests.includes(i) ? "border-encre bg-soleil" : "border-encre/15 bg-white"
+              className={`min-h-12 rounded-full border px-4 font-bold transition-colors duration-200 ${
+                form.interests.includes(i)
+                  ? "border-ciel-fonce bg-ciel-fonce text-white"
+                  : "border-ligne bg-white hover:border-ciel/50"
               }`}
             >
               {form.interests.includes(i) && "✓ "}
@@ -186,7 +192,10 @@ function ChildForm({
       </fieldset>
       <fieldset className="flex flex-col gap-2 sm:col-span-2">
         <legend>{t("parent.needs")}</legend>
-        <p className="text-sm text-encre/80">🔒 {t("parent.needsHelp")}</p>
+        <p className="flex items-center gap-1.5 text-sm text-encre-doux">
+          <Icon name="lock" size={16} />
+          {t("parent.needsHelp")}
+        </p>
         {NEEDS.map((n) => (
           <label key={n} className="flex min-h-12 cursor-pointer items-center gap-3">
             <input
@@ -218,7 +227,15 @@ function ChildrenSection({ children }: { children: Child[] }) {
   const { t } = useTranslation();
   const save = useSaveChild();
   const remove = useDeleteChild();
-  const [editing, setEditing] = useState<string | "new" | null>(null);
+  // /parent?ajouter=1 (tuile « Ajouter un enfant » des profils) : formulaire déjà ouvert.
+  const [params] = useSearchParams();
+  const [editing, setEditing] = useState<string | "new" | null>(
+    params.has("ajouter") ? "new" : null,
+  );
+  useEffect(() => {
+    if (params.has("ajouter"))
+      document.getElementById("p-children")?.scrollIntoView?.({ behavior: "smooth" });
+  }, [params]);
 
   const submit = (input: ChildInput, id?: string) =>
     save.mutate({ id, input }, { onSuccess: () => setEditing(null) });
@@ -230,17 +247,18 @@ function ChildrenSection({ children }: { children: Child[] }) {
       </h2>
       <ul className="mt-3 flex flex-col gap-3">
         {children.map((c) => (
-          <li key={c.id} className="rounded-2xl bg-creme p-3">
+          <li key={c.id} className="rounded-2xl border border-ligne/70 bg-papier p-3">
             <div className="flex flex-wrap items-center gap-3">
               <Avatar emoji={c.avatar} />
               <span className="flex-1">
                 <span className="block font-semibold">{c.first_name}</span>
-                <span className="text-sm">
+                <span className="text-sm text-encre-doux">
                   {t("age", { count: c.age })} · {t(`parent.sexes.${c.sex}`)} ·{" "}
                   {t(`grades.${c.grade}`)}
                 </span>
               </span>
               <Button variant="soft" className="text-sm" onClick={() => setEditing(c.id)}>
+                <Icon name="edit" size={16} />
                 {t("parent.edit")}
               </Button>
               <Button
@@ -251,6 +269,7 @@ function ChildrenSection({ children }: { children: Child[] }) {
                     remove.mutate(c.id);
                 }}
               >
+                <Icon name="trash" size={16} />
                 {t("parent.remove")}
               </Button>
             </div>
@@ -266,9 +285,9 @@ function ChildrenSection({ children }: { children: Child[] }) {
         ))}
       </ul>
       {save.isError && (
-        <p role="alert" className="mt-3 font-semibold">
-          ⚠️ {t("parent.saveError")}
-        </p>
+        <Notice tone="danger" role="alert" important className="mt-3">
+          {t("parent.saveError")}
+        </Notice>
       )}
       {editing === "new" ? (
         <ChildForm
@@ -279,7 +298,8 @@ function ChildrenSection({ children }: { children: Child[] }) {
         />
       ) : (
         <Button variant="secondary" className="mt-3" onClick={() => setEditing("new")}>
-          ➕ {t("parent.addChild")}
+          <Icon name="plus" size={18} />
+          {t("parent.addChild")}
         </Button>
       )}
     </Card>
@@ -292,12 +312,18 @@ function FeedbackRow({ item }: { item: HistoryItem }) {
   const [comment, setComment] = useState("");
 
   return (
-    <li className="rounded-2xl bg-creme p-3">
-      <p className="font-semibold">{item.question}</p>
-      <p className="mt-1 text-sm">{item.answer}</p>
-      <p className="mt-1 text-sm text-encre/80">{t(`parent.actions.${item.action}`)}</p>
+    <li className="rounded-2xl border border-ligne/70 bg-papier p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="font-bold">{item.question}</p>
+        <span className="rounded-full bg-brume px-2.5 py-0.5 text-xs font-bold text-ciel-fonce">
+          {t(`parent.actions.${item.action}`)}
+        </span>
+      </div>
+      <p className="mt-1 text-sm text-encre-doux">{item.answer}</p>
       {feedback.isSuccess ? (
-        <p className="mt-2 text-sm font-semibold">✓ {t("parent.feedbackThanks")}</p>
+        <Notice tone="success" className="mt-3 text-sm font-semibold">
+          {t("parent.feedbackThanks")}
+        </Notice>
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input
@@ -321,12 +347,41 @@ function FeedbackRow({ item }: { item: HistoryItem }) {
                 })
               }
             >
-              {rating === "up" ? "👍" : "👎"}
+              <Icon name={rating === "up" ? "thumbUp" : "thumbDown"} size={18} />
             </Button>
           ))}
         </div>
       )}
     </li>
+  );
+}
+
+/** Petites barres horizontales, étiquetées (valeur écrite, pas seulement la longueur). */
+function Bars({ title, rows }: { title: string; rows: { label: string; value: number }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <div>
+      <dt className="text-sm font-bold text-encre-doux">{title}</dt>
+      <dd>
+        <ul className="mt-2 flex flex-col gap-2">
+          {rows.map((r) => (
+            <li
+              key={r.label}
+              className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 text-sm"
+            >
+              <span className="truncate">{r.label}</span>
+              <span className="h-2 overflow-hidden rounded-full bg-ligne/60">
+                <span
+                  className="block h-full rounded-full bg-ciel transition-[width] duration-700 ease-(--ease-doux)"
+                  style={{ width: `${(r.value / max) * 100}%` }}
+                />
+              </span>
+              <span className="font-bold tabular-nums">{r.value}</span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
   );
 }
 
@@ -343,35 +398,25 @@ function ChildActivity({ child }: { child: Child }) {
           {t("parent.summary")}
         </h2>
         {summary && (
-          <dl className="mt-3 grid gap-4 sm:grid-cols-3">
-            <div>
-              <dt className="text-sm">{t("parent.totalQuestions")}</dt>
-              <dd className="text-3xl font-bold">{summary.total_questions}</dd>
+          <dl className="mt-4 grid gap-6 sm:grid-cols-[auto_1fr_1fr]">
+            <div className="self-start rounded-2xl bg-brume p-4 text-ciel-fonce">
+              <dt className="text-sm font-bold">{t("parent.totalQuestions")}</dt>
+              <dd className="text-4xl font-extrabold tabular-nums">{summary.total_questions}</dd>
             </div>
-            <div>
-              <dt className="text-sm">{t("parent.byTopic")}</dt>
-              <dd>
-                <ul>
-                  {Object.entries(summary.by_topic).map(([topic, n]) => (
-                    <li key={topic}>
-                      {t(`topics.${topic as Topic}`)} : {n}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm">{t("parent.byAction")}</dt>
-              <dd>
-                <ul>
-                  {ACTIONS.map((a) => (
-                    <li key={a}>
-                      {t(`parent.actions.${a}`)} : {summary.by_action[a]}
-                    </li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
+            <Bars
+              title={t("parent.byTopic")}
+              rows={Object.entries(summary.by_topic).map(([topic, n]) => ({
+                label: t(`topics.${topic as Topic}`),
+                value: n,
+              }))}
+            />
+            <Bars
+              title={t("parent.byAction")}
+              rows={ACTIONS.map((a) => ({
+                label: t(`parent.actions.${a}`),
+                value: summary.by_action[a],
+              }))}
+            />
           </dl>
         )}
       </Card>
@@ -387,7 +432,9 @@ function ChildActivity({ child }: { child: Child }) {
           ))}
         </ul>
         {deleteData.isSuccess ? (
-          <p className="mt-3 font-semibold">✓ {t("parent.deleted")}</p>
+          <Notice tone="success" className="mt-4">
+            {t("parent.deleted")}
+          </Notice>
         ) : (
           <Button
             variant="danger"
@@ -398,7 +445,8 @@ function ChildActivity({ child }: { child: Child }) {
                 deleteData.mutate(child.id);
             }}
           >
-            🗑️ {t("parent.deleteData", { name: child.first_name })}
+            <Icon name="trash" size={18} />
+            {t("parent.deleteData", { name: child.first_name })}
           </Button>
         )}
       </Card>
@@ -428,38 +476,55 @@ function Dashboard() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold">{t("parent.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight">{t("parent.title")}</h1>
         <div className="flex flex-wrap gap-2">
           <Button variant="soft" onClick={() => lock(false)}>
-            🔒 {t("parent.lock")}
+            <Icon name="lock" size={18} />
+            {t("parent.lock")}
           </Button>
           <Button variant="soft" onClick={logout}>
+            <Icon name="logout" size={18} />
             {t("parent.logout")}
           </Button>
         </div>
       </div>
 
       <Card aria-labelledby="p-alerts">
-        <h2 id="p-alerts" className="text-xl font-semibold">
+        <h2 id="p-alerts" className="flex items-center gap-2 text-xl font-bold">
+          <Icon name="bell" size={22} className="text-attention" />
           {t("parent.alerts")} {alerts.length > 0 && `(${alerts.length})`}
         </h2>
-        {alerts.length === 0 && <p className="mt-2">{t("parent.noAlerts")}</p>}
+        {alerts.length === 0 && (
+          <Notice tone="success" title={t("parent.alertsCalmTitle")} className="mt-3">
+            {t("parent.noAlerts")}
+          </Notice>
+        )}
         <ul className="mt-3 flex flex-col gap-2">
-          {alerts.map((a) => (
-            <li key={a.id} className="rounded-2xl border-2 border-corail bg-creme p-3">
-              <span aria-hidden="true">{a.type === "BLOCK" ? "⛔ " : "🔔 "}</span>
-              {fresh?.has(a.id) && (
-                <span className="me-2 rounded-full bg-red-600 px-2 text-sm font-bold text-white">
-                  {t("parent.newAlert")}
-                </span>
-              )}
-              {t(a.type === "BLOCK" ? "parent.alertTextBlock" : "parent.alertText", {
-                name: nameOf(a.child_id),
-                question: a.question,
-              })}
-            </li>
-          ))}
+          {alerts.map((a) => {
+            const isNew = fresh?.has(a.id) ?? false;
+            return (
+              <li key={a.id}>
+                <Notice
+                  tone={a.type === "BLOCK" || isNew ? "danger" : "warning"}
+                  icon={a.type === "BLOCK" ? "shield" : "bell"}
+                  important={isNew}
+                >
+                  {isNew && (
+                    <span className="me-2 inline-block rounded-full bg-alerte px-2 text-sm font-extrabold text-white">
+                      {t("parent.newAlert")}
+                    </span>
+                  )}
+                  <span className="text-encre">
+                    {t(a.type === "BLOCK" ? "parent.alertTextBlock" : "parent.alertText", {
+                      name: nameOf(a.child_id),
+                      question: a.question,
+                    })}
+                  </span>
+                </Notice>
+              </li>
+            );
+          })}
         </ul>
       </Card>
 
@@ -495,25 +560,32 @@ export default function Parent() {
   const verify = useVerifyPin();
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 px-4 py-6">
-      <Link to="/" className="flex min-h-12 items-center gap-2 self-start font-semibold">
-        <span aria-hidden="true" className="inline-block rtl:rotate-180">
-          ←
-        </span>
-        {t("common.back")}
-      </Link>
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 px-4 py-5">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          to="/profils"
+          className="flex min-h-11 items-center gap-2 rounded-full px-3 font-bold transition-colors duration-200 hover:bg-white"
+        >
+          <Icon name="back" size={18} className="rtl:-scale-x-100" />
+          {t("common.back")}
+        </Link>
+        <HomeButton />
+      </div>
       {unlocked ? (
         <Dashboard />
       ) : (
-        <div className="flex flex-col items-center gap-4 pt-6">
-          <h1 className="text-3xl font-bold">{t("parent.title")}</h1>
-          <p className="text-lg">{t("parent.pinPrompt")}</p>
+        <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-[2rem] border border-ligne/70 bg-white px-6 py-8 shadow-haut">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brume text-ciel-fonce">
+            <Icon name="lock" size={26} />
+          </span>
+          <h1 className="text-3xl font-extrabold">{t("parent.title")}</h1>
+          <p className="text-lg text-encre-doux">{t("parent.pinPrompt")}</p>
           <PinPad
             error={verify.isError}
             disabled={verify.isPending}
             onComplete={(pin) => verify.mutate(pin, { onSuccess: () => setUnlocked(true) })}
           />
-          <p className="text-sm text-encre/80">{t("parent.pinHint")}</p>
+          <p className="text-sm text-encre-doux">{t("parent.pinHint")}</p>
         </div>
       )}
     </main>

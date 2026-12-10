@@ -1,5 +1,6 @@
-import { useEffect } from "react";
-import { Route, Routes } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { useEffect, type ReactElement } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { useChildren } from "./api/hooks";
 import { ChildLayout } from "./components/ChildLayout";
 import { applyLanguage } from "./i18n";
@@ -7,8 +8,8 @@ import { bandForAge } from "./lib/ageBand";
 import Accueil from "./pages/Accueil";
 import Badges from "./pages/Badges";
 import Chat from "./pages/Chat";
-import Connexion from "./pages/Connexion";
 import Decouvertes from "./pages/Decouvertes";
+import Landing from "./pages/Landing";
 import Parent from "./pages/Parent";
 import Reglages from "./pages/Reglages";
 import { useAppStore } from "./store/useAppStore";
@@ -34,23 +35,50 @@ function useGlobalAppearance() {
   }, [needs]);
 }
 
+/** Pages réservées au parent connecté : sinon, retour à la page d'accueil (et à sa connexion). */
+function Protected({ children }: { children: ReactElement }) {
+  const token = useAppStore((s) => s.token);
+  return token ? children : <Navigate to="/" replace />;
+}
+
 export default function App() {
   useGlobalAppearance();
-  const token = useAppStore((s) => s.token);
-
-  if (!token) return <Connexion />;
-
+  // Un seul réglage de mouvement pour toute l'app : respecte « réduire les animations » du système.
   return (
-    <Routes>
-      <Route path="/" element={<Accueil />} />
-      <Route path="/parent" element={<Parent />} />
-      <Route element={<ChildLayout />}>
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/decouvertes" element={<Decouvertes />} />
-        <Route path="/badges" element={<Badges />} />
-        <Route path="/reglages" element={<Reglages />} />
-      </Route>
-      <Route path="*" element={<Accueil />} />
-    </Routes>
+    <MotionConfig reducedMotion="user">
+      <Routes>
+        {/* La présentation du produit : toujours accessible (bouton « Accueil » partout). */}
+        <Route path="/" element={<Landing />} />
+        <Route
+          path="/profils"
+          element={
+            <Protected>
+              <Accueil />
+            </Protected>
+          }
+        />
+        <Route
+          path="/parent"
+          element={
+            <Protected>
+              <Parent />
+            </Protected>
+          }
+        />
+        <Route
+          element={
+            <Protected>
+              <ChildLayout />
+            </Protected>
+          }
+        >
+          <Route path="/chat" element={<Chat />} />
+          <Route path="/decouvertes" element={<Decouvertes />} />
+          <Route path="/badges" element={<Badges />} />
+          <Route path="/reglages" element={<Reglages />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </MotionConfig>
   );
 }

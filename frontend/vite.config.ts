@@ -16,7 +16,7 @@ export default defineConfig({
     VitePWA({
       injectRegister: null, // enregistré à la main dans main.tsx
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg"],
+      includeAssets: ["favicon.png", "brand/emblem.png"],
       manifest: {
         name: "KidAI — Kotty",
         short_name: "KidAI",
@@ -24,11 +24,17 @@ export default defineConfig({
         lang: "fr",
         start_url: "/",
         display: "standalone",
-        theme_color: "#4FA3F7",
-        background_color: "#FFF8EC",
+        theme_color: "#F6F4EF",
+        background_color: "#F6F4EF",
         icons: [
-          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+          { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          {
+            src: "icon-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
       workbox: {
@@ -50,6 +56,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Les dessins SVG animés (jardin, poupées) ralentissent jsdom : marge pour les parcours complets.
+    testTimeout: 15000,
     poolOptions: { forks: { execArgv: webstorageFlag } },
   },
 });
